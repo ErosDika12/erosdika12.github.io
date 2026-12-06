@@ -83,7 +83,7 @@
           <li><a class="roll" href="#lineup" data-i18n="nav.lineup" data-text="LINEUP">LINEUP</a></li>
           <li class="nav__extra"><a class="roll" href="https://github.com/ErosDika12" data-i18n="nav.github" data-text="GITHUB">GITHUB</a></li>
           <li class="nav__extra"><a class="roll" href="https://instagram.com/erosdika10" data-i18n="nav.instagram" data-text="INSTAGRAM">INSTAGRAM</a></li>
-          <li><a class="roll" href="mailto:erosdika007@gmail.com" data-i18n="nav.email" data-text="EMAIL">EMAIL</a></li>
+          <li class="nav__email"><a class="roll" href="mailto:erosdika007@gmail.com" data-i18n="nav.email" data-text="EMAIL">EMAIL</a></li>
         </ul>
       </nav>
       <!-- Language switch EN / SQ -->
@@ -91,6 +91,15 @@
         <span class="lang__opt" data-lang="en">EN</span>
         <span class="lang__sep" aria-hidden="true">/</span>
         <span class="lang__opt" data-lang="sq">SQ</span>
+      </button>
+      <!-- Sound on/off. OFF by default; nothing plays until a visitor turns it on. -->
+      <button id="sound-toggle" class="sound" type="button" role="switch" aria-checked="false" data-i18n-aria="sound.aria" aria-label="Sound">
+        <svg class="sound__icon sound__on" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>
+        </svg>
+        <svg class="sound__icon sound__off" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>
+        </svg>
       </button>
     </div>
   </header>
@@ -127,8 +136,8 @@
           <p class="hero__role" data-i18n="hero.role">Web Developer &amp; Programmer</p>
 
           <!-- This sentence appears word by word (only here, nowhere else) -->
-          <p class="hero__intro" data-i18n="hero.intro">
-            I'm 14 and I build websites for real people and businesses in Kosovo. I started in October 2024 with HTML and CSS, then Python, and now I'm getting into AI engineering.
+          <p class="hero__intro">
+            I'm 14 and I build <span class="hl">websites</span> for real people and businesses in Kosovo. I started in <span class="hl">October 2024</span> with HTML and CSS, then <span class="hl">Python</span>, and now I'm getting into <span class="hl">AI engineering</span>.
           </p>
 
           <!-- Main call to action. The corner marks (viewfinder) appear on hover. -->
@@ -264,13 +273,15 @@
           <li class="event">
             <p class="event__minute"><span class="live scramble">LIVE</span></p>
             <div class="event__body">
-              <div class="thumb">
+              <button class="thumb thumb--btn" type="button" data-cursor="view" data-name="Seven Summits"
+                      data-full="assets/seven-summits-lg.jpg" data-url="https://seven-summits-lounge.vercel.app/"
+                      data-visit-aria="ev.ss.aria" data-i18n-aria="lb.ss" aria-label="Enlarge Seven Summits screenshot">
                 <img src="assets/seven-summits.jpg" alt="Homepage of the Seven Summits Lounge website" width="480" height="320" loading="lazy">
-              </div>
+              </button>
               <div class="event__text">
                 <!-- The title is a button: it opens the extra details below -->
                 <h3 class="event__title">
-                  <button class="event__toggle" type="button" aria-expanded="false" aria-controls="more-ss">
+                  <button class="event__toggle" type="button" data-cursor="open" aria-expanded="false" aria-controls="more-ss">
                     <span>Seven Summits</span><span class="event__plus" aria-hidden="true"></span>
                   </button>
                 </h3>
@@ -296,7 +307,7 @@
               </div>
               <div class="event__text">
                 <h3 class="event__title">
-                  <button class="event__toggle" type="button" aria-expanded="false" aria-controls="more-school">
+                  <button class="event__toggle" type="button" data-cursor="open" aria-expanded="false" aria-controls="more-school">
                     <span data-i18n="ev.school.title">A website for a local school</span><span class="event__plus" aria-hidden="true"></span>
                   </button>
                 </h3>
@@ -334,12 +345,14 @@
           <li class="event">
             <p class="event__minute"><span class="dot" aria-hidden="true"></span><!-- TODO: add a date or minute --></p>
             <div class="event__body">
-              <div class="thumb">
+              <button class="thumb thumb--btn" type="button" data-cursor="view" data-name="Taverna Menata"
+                      data-full="assets/taverna-menata-lg.jpg" data-url="https://taverna-menata-production.up.railway.app/"
+                      data-visit-aria="ev.taverna.aria" data-i18n-aria="lb.taverna" aria-label="Enlarge Taverna Menata screenshot">
                 <img src="assets/taverna-menata.jpg" alt="Homepage of the Taverna Menata restaurant website" width="480" height="320" loading="lazy">
-              </div>
+              </button>
               <div class="event__text">
                 <h3 class="event__title">
-                  <button class="event__toggle" type="button" aria-expanded="false" aria-controls="more-taverna">
+                  <button class="event__toggle" type="button" data-cursor="open" aria-expanded="false" aria-controls="more-taverna">
                     <span>Taverna Menata</span><span class="event__plus" aria-hidden="true"></span>
                   </button>
                 </h3>
@@ -512,7 +525,7 @@
           <span class="email-row">
             <a class="text-link" href="mailto:erosdika007@gmail.com">erosdika007@gmail.com</a>
             <!-- Copy email: the copy icon crossfades into a check mark -->
-            <button id="copy-email" class="copy-btn" type="button" data-i18n-aria="ft.copy" aria-label="Copy email address">
+            <button id="copy-email" class="copy-btn" type="button" data-cursor="copy" data-i18n-aria="ft.copy" aria-label="Copy email address">
               <svg class="copy-btn__icon copy-btn__copy" viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>
               </svg>
@@ -546,7 +559,7 @@
     <section id="extra" class="section container" aria-labelledby="extra-title">
       <p class="label scramble" data-i18n="extra.label">EXTRA TIME</p>
       <h2 id="extra-title" class="section__title"><span class="mask" data-i18n="extra.title">Penalty shootout</span></h2>
-      <p class="extra__sub" data-reveal data-i18n="extra.sub">Extra time, if you have a minute. Pick a corner.</p>
+      <p class="extra__sub section__sub" data-i18n="extra.sub">Extra time, if you have a minute. Pick a corner.</p>
 
       <div class="game" data-reveal>
         <div class="game__board">
@@ -560,6 +573,7 @@
           <p id="shot-result" class="game__result" aria-live="polite">READY</p>
         </div>
 
+        <div class="goal-wrap">
         <svg class="goal" viewBox="0 0 400 250" role="img" data-i18n-aria="game.aria" aria-label="A goal with a keeper in the middle">
           <g class="goal__net">
             <line x1="80" y1="50" x2="80" y2="200"/><line x1="100" y1="50" x2="100" y2="200"/>
@@ -586,6 +600,10 @@
           </g>
           <circle id="ball" class="game-ball" cx="200" cy="232" r="9"/>
         </svg>
+        <!-- Drag the ball and flick it. Mouse and touch. Keyboard users use the corner buttons below. -->
+        <div id="ball-handle" class="ball-handle" data-cursor="shoot" aria-hidden="true"></div>
+        </div>
+        <p class="game__hint" data-i18n="game.hint">Or drag the ball and flick it at a corner.</p>
 
         <div class="game__controls">
           <button class="shot" type="button" data-corner="left" data-i18n="game.left" data-i18n-aria="game.leftAria" aria-label="Shoot left">← LEFT</button>
@@ -625,6 +643,7 @@
       <li><kbd>L</kbd><span data-i18n="keys.l">Open LinkedIn</span></li>
       <li><kbd>E</kbd><span data-i18n="keys.e">Copy my email</span></li>
       <li><kbd>P</kbd><span data-i18n="keys.p">Jump to the penalty game</span></li>
+      <li><kbd>S</kbd><span data-i18n="keys.s">Sound on/off</span></li>
       <li><kbd>?</kbd><span data-i18n="keys.help">Show this list</span></li>
     </ul>
     <!-- On/off for shortcuts (accessibility rule WCAG 2.1.4) -->
@@ -635,8 +654,24 @@
     <button class="dialog__close" type="button" data-i18n="keys.close">Close</button>
   </dialog>
 
+  <!-- Screenshot pop-up. main.js fills it in and makes the image fly in from its card. -->
+  <dialog id="lightbox" class="lightbox" aria-labelledby="lightbox-name">
+    <div class="lightbox__backdrop"></div>
+    <figure class="lightbox__figure">
+      <img class="lightbox__img" src="" alt="" width="1440" height="960">
+      <figcaption class="lightbox__caption">
+        <span id="lightbox-name" class="lightbox__name"></span>
+        <a class="roll lightbox__link" href="#" data-i18n="ev.visit" data-text="Visit site →">Visit site →</a>
+      </figcaption>
+    </figure>
+    <button class="lightbox__close" type="button" data-i18n-aria="lb.close" aria-label="Close" autofocus>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
+  </dialog>
+
   <!-- Custom cursor ring (desktop only, decoration; the normal cursor stays visible) -->
   <div class="cursor" aria-hidden="true">
+    <span class="cursor__label"></span>
     <div class="cursor__ring">
       <svg class="cursor__ball" viewBox="0 0 24 24">
         <circle cx="12" cy="12" r="10"/>

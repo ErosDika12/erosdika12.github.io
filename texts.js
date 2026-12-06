@@ -21,12 +21,14 @@ const TEXTS = {
     "nav.instagram": "INSTAGRAM",
     "nav.email": "EMAIL",
     "lang.aria": "EN / SQ, switch language to Albanian",
+    "sound.aria": "Sound",
 
     "hero.place": "PRISHTINA, KOSOVO",
     "hero.kickoff": "KICKOFF OCT 2024",
     "hero.matchTime": "MATCH TIME",
     "hero.role": "Web Developer & Programmer",
-    "hero.intro": "I'm 14 and I build websites for real people and businesses in Kosovo. I started in October 2024 with HTML and CSS, then Python, and now I'm getting into AI engineering.",
+    // *Stars* mark the (max 4) key words shown in lime. The stars themselves are not shown.
+    "hero.intro": "I'm 14 and I build *websites* for real people and businesses in Kosovo. I started in *October 2024* with HTML and CSS, then *Python*, and now I'm getting into *AI engineering*.",
     "hero.cta": "OPEN FOR PROJECTS · SAY HI",
     "hero.pitchAria": "Line drawing of a football pitch with the ball on the centre spot",
     "floodlights": "Floodlights",
@@ -61,6 +63,10 @@ const TEXTS = {
     "ev.taverna.hosting": "Hosted on Railway",
     "ev.kickoff.title": "Kickoff",
     "ev.kickoff.desc": "Oct 2024 · First lines of HTML and CSS",
+    // Screenshot pop-up
+    "lb.ss": "Enlarge Seven Summits screenshot",
+    "lb.taverna": "Enlarge Taverna Menata screenshot",
+    "lb.close": "Close",
 
     "lineup.label": "LINEUP",
     "lineup.title": "Starting lineup",
@@ -120,6 +126,7 @@ const TEXTS = {
     "game.rightAria": "Shoot right",
     "game.reset": "Reset score",
     "game.aria": "A goal with a keeper in the middle",
+    "game.hint": "Or drag the ball and flick it at a corner.",
 
     "footer.designed": "Designed and built by Eros Dika, 2026.",
     "footer.wordmark": "FULL TIME",
@@ -135,9 +142,22 @@ const TEXTS = {
     "keys.l": "Open LinkedIn",
     "keys.e": "Copy my email",
     "keys.p": "Jump to the penalty game",
+    "keys.s": "Sound on/off",
     "keys.help": "Show this list",
     "keys.toggle": "Shortcuts on",
-    "keys.close": "Close"
+    "keys.toggleOff": "Shortcuts off",
+    "keys.close": "Close",
+
+    // Words next to the cursor ring: what a click will do (desktop only)
+    "cursor.view": "VIEW",
+    "cursor.shoot": "SHOOT",
+    "cursor.copy": "COPY",
+    "cursor.open": "OPEN",
+
+    // 404 page (404.html)
+    "404.title": "Offside · Eros Dika",
+    "404.line": "This page isn't on the pitch.",
+    "404.back": "Back to kickoff"
   },
 
   sq: {
@@ -152,12 +172,13 @@ const TEXTS = {
     "nav.instagram": "INSTAGRAM",
     "nav.email": "EMAIL",
     "lang.aria": "EN / SQ, ndërro gjuhën në anglisht",
+    "sound.aria": "Zëri",
 
     "hero.place": "PRISHTINË, KOSOVË",
     "hero.kickoff": "FILLIMI TET 2024",
     "hero.matchTime": "KOHA E NDESHJES",
     "hero.role": "Zhvillues uebi dhe programues",
-    "hero.intro": "Jam 14 vjeç dhe ndërtoj faqe interneti për njerëz dhe biznese të vërteta në Kosovë. Fillova në tetor 2024 me HTML dhe CSS, pastaj Python, dhe tani po merrem me inxhinierinë e AI.",
+    "hero.intro": "Jam 14 vjeç dhe ndërtoj *faqe interneti* për njerëz dhe biznese të vërteta në Kosovë. Fillova në *tetor 2024* me HTML dhe CSS, pastaj *Python*, dhe tani po merrem me *inxhinierinë e AI*.",
     "hero.cta": "I HAPUR PËR PROJEKTE · MË SHKRUAJ",
     "hero.pitchAria": "Vizatim me vija i një fushe futbolli me topin në qendër",
     "floodlights": "Reflektorët",
@@ -189,6 +210,9 @@ const TEXTS = {
     "ev.taverna.hosting": "E publikuar në Railway",
     "ev.kickoff.title": "Fillimi",
     "ev.kickoff.desc": "Tet 2024 · Rreshtat e parë të HTML dhe CSS",
+    "lb.ss": "Zmadho pamjen e Seven Summits",
+    "lb.taverna": "Zmadho pamjen e Taverna Menata",
+    "lb.close": "Mbyll",
 
     "lineup.label": "FORMACIONI",
     "lineup.title": "Formacioni fillestar",
@@ -248,6 +272,7 @@ const TEXTS = {
     "game.rightAria": "Gjuaj djathtas",
     "game.reset": "Rifillo rezultatin",
     "game.aria": "Një portë me portierin në mes",
+    "game.hint": "Ose tërhiq topin dhe gjuaje drejt një qosheje.",
 
     "footer.designed": "Dizajnuar dhe ndërtuar nga Eros Dika, 2026.",
     "footer.wordmark": "FUND NDESHJE",
@@ -263,8 +288,19 @@ const TEXTS = {
     "keys.l": "Hap LinkedIn",
     "keys.e": "Kopjo emailin tim",
     "keys.p": "Shko te penalltitë",
+    "keys.s": "Zëri ndez/fik",
     "keys.help": "Shfaq këtë listë",
     "keys.toggle": "Shkurtoret aktive",
-    "keys.close": "Mbyll"
+    "keys.toggleOff": "Shkurtoret joaktive",
+    "keys.close": "Mbyll",
+
+    "cursor.view": "SHIKO",
+    "cursor.shoot": "GJUAJ",
+    "cursor.copy": "KOPJO",
+    "cursor.open": "HAP",
+
+    "404.title": "Jashtë loje · Eros Dika",
+    "404.line": "Kjo faqe nuk është në fushë.",
+    "404.back": "Kthehu te fillimi"
   }
 };

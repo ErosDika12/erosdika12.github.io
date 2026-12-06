@@ -30,16 +30,20 @@
   --muted: #9fb0c8;           /* labels, secondary text */
   --accent: #22d3ee;          /* cyan: links, pitch lines, timeline, focus rings */
   --accent-soft: rgba(34, 211, 238, .14);
-  --neon: #00f0ff;            /* neon cyan: ONLY the 5 important places (see below) */
-  --neon-glow: 0 0 6px rgba(0, 240, 255, .55);
+  --lime: #c6f432;            /* lime highlight: rare on purpose (list below) */
+  --lime-glow: 0 0 6px rgba(198, 244, 50, .55);
   --line-soft: rgba(159, 176, 200, .18);   /* quiet borders */
   --pitch-stroke: rgba(34, 211, 238, .8);  /* pitch lines (the floodlights make them brighter) */
   --pitch-width: 1.5;
 
-  /* The neon is used in exactly these 5 places:
+  /* Lime WITH a small glow, exactly 5 places:
      1. .live (LIVE badge)          2. .cta__dot (open for projects dot)
      3. .game__result.is-goal       4. timer digits    5. penalty score digits
-     (4 and 5 both use .led__digits) */
+     (4 and 5 both use .led__digits)
+     Lime as TEXT colour only (no glow): the 4 key words in the hero intro (.hl),
+     the active EN/SQ choice, an open timeline card's title, the active lineup
+     player's name, and the cursor's feedforward word.
+     Lime on navy has a contrast of about 14:1 (WCAG AA needs 4.5:1). */
 
   --sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
@@ -53,7 +57,8 @@
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+html.is-locked { overflow: hidden; }   /* page can't scroll while the pop-up is open */
 
 body {
   margin: 0;
@@ -234,7 +239,7 @@ kbd {
   cursor: pointer;
 }
 .lang__opt { transition: color var(--speed) var(--ease), filter var(--speed) var(--ease), opacity var(--speed) var(--ease); }
-.lang__opt.is-active { color: var(--accent); }
+.lang__opt.is-active { color: var(--lime); }
 .lang__sep { opacity: .5; }
 /* Crossfade with a little blur while switching */
 .lang.is-switching .lang__opt { filter: blur(2px); opacity: .4; }
@@ -389,8 +394,8 @@ kbd {
   font-size: clamp(22px, 3vw, 30px);
   line-height: 1.1;
   letter-spacing: .06em;
-  color: var(--neon);                                   /* neon 4 + 5 */
-  filter: drop-shadow(0 0 3px rgba(0, 240, 255, .55));  /* small glow */
+  color: var(--lime);                                   /* lime 4 + 5 */
+  filter: drop-shadow(0 0 3px rgba(198, 244, 50, .55));  /* small glow */
   font-variant-numeric: tabular-nums;
 }
 .led__digits--small { font-size: 26px; vertical-align: middle; }
@@ -419,9 +424,12 @@ kbd {
   margin-top: 26px;
   max-width: 34em;
 }
-/* Word-by-word reveal: each word fades up, 25ms after the one before (--i = word number) */
-.hero__intro .word {
-  display: inline-block;
+/* Key words in lime (text colour only, no glow) */
+.hl { color: var(--lime); }
+/* Word-by-word reveal: each word fades up, 25ms after the one before (--i = word number).
+   Only on the first load (main.js removes .is-animating afterwards). */
+.hero__intro .word { display: inline-block; }
+.hero__intro.is-animating .word {
   animation: word-in .4s var(--ease) both;
   animation-delay: calc(var(--i) * 25ms + 100ms);
 }
@@ -452,8 +460,8 @@ kbd {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--neon);          /* neon 2 */
-  box-shadow: var(--neon-glow);
+  background: var(--lime);          /* lime 2 */
+  box-shadow: var(--lime-glow);
   flex-shrink: 0;
 }
 .cta__arrow { display: inline-block; transition: transform var(--speed) var(--ease); }
@@ -501,6 +509,15 @@ kbd {
   height: auto;
   overflow: visible;
 }
+/* GRASS: 14 mowing stripes, very low contrast. The background is sized to the
+   grass area only (the SVG has 30 units of margin left/right and 10 top/bottom). */
+.pitch {
+  background-image: repeating-linear-gradient(90deg,
+    rgba(159, 176, 200, .045) 0 7.1429%, transparent 7.1429% 14.2857%);
+  background-size: 94.6% 97.14%;
+  background-position: 50% 50%;
+  background-repeat: no-repeat;
+}
 .beams {
   position: absolute;
   inset: 0;
@@ -508,7 +525,7 @@ kbd {
   opacity: 0;
   transition: opacity .4s var(--ease);
 }
-.pitch__grass { fill: rgba(17, 33, 58, .6); }
+.pitch__grass { fill: rgba(17, 33, 58, .45); }
 .pitch-line {
   fill: none;
   stroke: var(--pitch-stroke);
@@ -638,10 +655,10 @@ kbd {
   display: inline-block;
   padding: 2px 7px;
   border-radius: 3px;
-  background: var(--neon);          /* neon 1 */
+  background: var(--lime);          /* lime 1 */
   color: var(--bg);
   font-weight: 700;
-  box-shadow: var(--neon-glow);
+  box-shadow: var(--lime-glow);
 }
 .dot {
   display: inline-block;
@@ -688,6 +705,38 @@ kbd {
 }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 
+/* Screenshot buttons: open the pop-up */
+.thumb--btn {
+  display: block;
+  padding: 0;
+  cursor: zoom-in;
+  transition: transform .3s var(--ease), filter .3s var(--ease);
+}
+/* Desktop hover: after 150ms the card lifts, grows a little and gets a soft shadow.
+   (The delay is only on the way in; it settles back straight away.) */
+@media (hover: hover) and (pointer: fine) {
+  .thumb--btn:hover {
+    transform: translateY(-4px) scale(1.04);
+    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .45));
+    transition-delay: .15s;
+  }
+}
+/* Dithered dot version (drawn by main.js on a canvas). The real image waits on top,
+   invisible, and fades in on hover, focus or tap. If the canvas fails, this class
+   is never added and the real image simply shows. */
+.thumb__dither {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.thumb img { position: relative; transition: opacity .4s var(--ease); }
+.thumb.is-dithered img { opacity: 0; }
+.thumb.is-dithered:hover img,
+.thumb.is-dithered:focus-visible img,
+.thumb.is-dithered.is-revealed img { opacity: 1; }
+
 .event__text { min-width: 0; flex: 1; }
 .event__title {
   font-size: 21px;
@@ -730,6 +779,7 @@ kbd {
 .event__plus::after { transform: rotate(90deg); }
 .event__toggle[aria-expanded="true"] .event__plus::after { transform: rotate(0deg); }
 .event__toggle:hover .event__plus { border-color: var(--accent); }
+.event.is-open .event__toggle { color: var(--lime); }
 
 .event__desc { margin-top: 2px; color: var(--muted); }
 
@@ -780,7 +830,10 @@ kbd {
   aspect-ratio: 400 / 420;
   max-width: 460px;
   width: 100%;
-  background: var(--surface);
+  /* TACTICS BOARD: a faint grid of small dots, like a coach's whiteboard */
+  background:
+    radial-gradient(rgba(159, 176, 200, .16) 1px, transparent 1.3px) 10px 10px / 20px 20px,
+    var(--surface);
   border-radius: 2px;
 }
 .lineup__lines {
@@ -848,7 +901,9 @@ kbd {
 .player.is-active .player__shirt { transform: scale(1.12); background: var(--accent); }
 .player:hover .player__name,
 .player:focus-visible .player__name,
-.player.is-active .player__name { background: var(--text); color: var(--bg); }
+.player.is-active .player__name { background: var(--bg); color: var(--lime); }
+/* Rubber band (main.js): you can pull a pitch player a little with the mouse */
+.players .player { touch-action: manipulation; }
 /* Stage the focus: while one player is active, the rest dim */
 .lineup.has-active .player:not(.is-active) { opacity: .5; }
 
@@ -1160,17 +1215,32 @@ kbd {
   color: var(--muted);
 }
 .game__result.is-goal {
-  color: var(--neon);                                  /* neon 3 */
-  text-shadow: 0 0 6px rgba(0, 240, 255, .5);
+  color: var(--lime);                                  /* lime 3 */
+  text-shadow: 0 0 6px rgba(198, 244, 50, .5);
 }
 .game__result.is-saved { color: var(--accent); }
 
+.goal-wrap { position: relative; margin: 16px 0 8px; }
 .goal {
   display: block;
   width: 100%;
   height: auto;
-  margin: 16px 0 8px;
 }
+/* Invisible grab area over the ball (bigger than the ball, so it's easy to hit).
+   touch-action: none = dragging it on a phone moves the ball, not the page. */
+.ball-handle {
+  position: absolute;
+  left: 50%;
+  top: 92.8%;               /* the ball's centre: 232 / 250 */
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  border-radius: 50%;
+  cursor: grab;
+  touch-action: none;
+}
+.ball-handle.is-dragging { cursor: grabbing; }
+.game__hint { margin-bottom: 12px; font-size: 14px; color: var(--muted); }
 .goal__net line { stroke: rgba(159, 176, 200, .18); stroke-width: 1; }
 .goal__frame { fill: none; stroke: var(--text); stroke-width: 3; stroke-linejoin: round; }
 .goal__ground { stroke: var(--line-soft); stroke-width: 1; }
@@ -1259,6 +1329,8 @@ kbd {
   mask-image: linear-gradient(to bottom, #000 20%, transparent 95%);
   user-select: none;
 }
+/* Kinetic type: main.js splits the word into letters that move a little */
+.wordmark .wm-letter { display: inline-block; will-change: transform; }
 
 /* ---------- 22. Back to top, toast, dialog ---------- */
 .backtop {
@@ -1363,9 +1435,144 @@ kbd {
   opacity: 0;
   transition: opacity .2s var(--ease);
 }
+/* Feedforward word: says what a click will do (VIEW, SHOOT, COPY, OPEN) */
+.cursor__label {
+  position: absolute;
+  left: 22px;
+  top: 14px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  white-space: nowrap;
+  color: var(--lime);
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity .2s var(--ease), transform .2s var(--ease);
+}
+.cursor.has-label .cursor__label { opacity: 1; transform: none; }
+.cursor.has-label .cursor__ring { transform: scale(1.45); background: rgba(34, 211, 238, .12); }
 /* Over the penalty corners: the ring becomes a tiny football */
 .cursor.is-ball .cursor__ring { border-color: transparent; transform: scale(1.1); background: none; }
 .cursor.is-ball .cursor__ball { opacity: 1; }
+
+/* ---------- 23b. Sound switch (nav) ----------
+   Two speaker icons on top of each other that crossfade, like the copy button. */
+.sound {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.sound:hover { border-color: var(--accent); }
+.sound__icon {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity .25s var(--ease), filter .25s var(--ease);
+}
+.sound__on { opacity: 0; filter: blur(3px); stroke: var(--accent); }
+.sound[aria-checked="true"] .sound__on { opacity: 1; filter: blur(0); }
+.sound[aria-checked="true"] .sound__off { opacity: 0; filter: blur(3px); }
+
+/* ---------- 23c. Screenshot pop-up (lightbox) ----------
+   A full-screen <dialog>. Its own backdrop div (navy, 85%) catches clicks to close. */
+.lightbox {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: hidden;
+}
+.lightbox[open] { display: grid; place-items: center; }
+.lightbox::backdrop { background: transparent; }
+.lightbox__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(10, 22, 40, .85);
+  cursor: zoom-out;
+}
+.lightbox__figure {
+  position: relative;          /* above the backdrop */
+  margin: 0;
+  width: min(92vw, 1100px, calc((100vh - 140px) * 1.5));
+  pointer-events: none;        /* clicks around the image reach the backdrop */
+}
+.lightbox__img {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  will-change: transform;
+}
+.lightbox__caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 4px 20px;
+  margin-top: 12px;
+  pointer-events: auto;
+}
+.lightbox__name { font-size: 20px; font-weight: 700; }
+.lightbox__link {
+  --roll-color: var(--text);
+  font-family: var(--mono);
+  font-size: 14px;
+  letter-spacing: .08em;
+  line-height: 44px;
+}
+.lightbox__close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.lightbox__close:hover { border-color: var(--accent); }
+.lightbox__close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* ---------- 23d. Tap feedback ----------
+   Every button and button-like link presses in a little, so each tap feels answered. */
+button:active,
+.cta:active, .btn-fill:active, .backtop:active, .nav__badge:active, .arrow-link:active {
+  transform: scale(.97);
+  transition: transform .1s ease-out;
+}
 
 /* ---------- 24. Mobile (phones and small tablets) ---------- */
 @media (max-width: 820px) {
@@ -1385,7 +1592,7 @@ kbd {
   .container { padding-left: 20px; padding-right: 20px; }
   .nav__inner { gap: 10px; }
   .nav__links { gap: 14px; font-size: 11px; letter-spacing: .04em; }
-  .nav__links a { line-height: 44px; }   /* bigger tap target (line-height keeps the rollover aligned) */
+  .nav__links a { line-height: 44px; min-width: 44px; }   /* bigger tap target (line-height keeps the rollover aligned) */
   .nav__extra { display: none; }       /* GitHub/Instagram stay in Full time; keeps the nav short */
   .lang { padding: 0 8px; }
   .timeline { padding-left: 32px; }
@@ -1399,6 +1606,21 @@ kbd {
   .card--wide { grid-column: auto; }
   .card { min-height: 0; }
   .backtop { right: 12px; bottom: 12px; }
+
+  /* No text under 14px on phones: all the small mono labels go up to 14px,
+     with less letter spacing so they still fit. */
+  .label, .scoreboard, .nav__links, .lang, .led__label, .event__minute, .event__soon,
+  .event__link, .event__k, .lineup__formation, .player__name, .card__k, .switch, .cta,
+  .shot, .game__reset, .game__board, .footer__btn, .footer__copy, .backtop, .toast, kbd,
+  .copy-btn__done, .dialog__close, .interview dt, .marquee__list, .nav__badge, .event__more p {
+    font-size: 14px;
+    letter-spacing: .02em;
+  }
+  .nav__inner { gap: 8px; }
+  .nav .container, .nav__inner { padding-left: 14px; padding-right: 14px; }
+  .nav__links { gap: 12px; }
+  .nav__email { display: none; }       /* the email is in the hero button and Full time */
+  .shot { padding: 14px 4px; }
 }
 
 /* ---------- 25. Reduced motion: nothing moves ---------- */
@@ -1412,7 +1634,9 @@ kbd {
   .cta::before, .cta::after,
   .cta__corners::before, .cta__corners::after,
   .cta__arrow, .arrow-link span, .player__shirt,
-  .backtop, .roll::before, .roll::after { transform: none !important; }
+  .backtop, .roll::before, .roll::after,
+  .thumb--btn:hover { transform: none !important; }
+  .thumb--btn:hover { filter: none; }
   /* Marquee: a plain static list instead */
   .marquee__track { width: auto; }
   .marquee__list { flex-wrap: wrap; white-space: normal; gap: 8px 40px; }

@@ -10,8 +10,12 @@
    8. Floodlights switch
    9. Keyboard shortcuts
    10. Penalty shootout
-   11. Animations (GSAP)
-   12. Cursor and spotlight (desktop only)
+   11. Sounds (off by default)
+   12. Screenshots: dithered dots + pop-up
+   13. Penalty fling (drag and flick the ball)
+   14. Rubber band lineup + kinetic wordmark
+   15. Animations (GSAP)
+   16. Cursor and spotlight (desktop only)
    ========================================================= */
 
 /* ---------- 1. Settings ---------- */
@@ -42,6 +46,42 @@ function t(key) {
   return TEXTS[lang][key] ?? TEXTS.en[key] ?? '';
 }
 
+// The hero intro is drawn from texts.js word by word (so the words can fade in).
+// *Stars* in the text mark the key words that get the lime colour.
+const intro = document.querySelector('.hero__intro');
+
+function renderIntro() {
+  const segments = t('hero.intro').split('*').map((text, n) => ({ text, lime: n % 2 === 1 }));
+  intro.textContent = '';
+  let word = null;   // the word we're adding to
+  let count = 0;     // word number, for the stagger delay
+  segments.forEach(({ text, lime }) => {
+    text.split(/(\s+)/).forEach((piece) => {
+      if (piece === '') return;
+      if (/^\s+$/.test(piece)) {   // a space ends the word
+        word = null;
+        intro.append(' ');
+        return;
+      }
+      if (!word) {
+        word = document.createElement('span');
+        word.className = 'word';
+        word.style.setProperty('--i', count++);
+        intro.append(word);
+      }
+      if (lime) {
+        const mark = document.createElement('span');
+        mark.className = 'hl';
+        mark.textContent = piece;
+        word.append(mark);
+      } else {
+        word.append(piece);   // e.g. the full stop after a lime word, in the normal colour
+      }
+    });
+  });
+  intro.style.visibility = 'visible';
+}
+
 function applyLanguage() {
   langVersion += 1;
   document.documentElement.lang = lang;   // screen readers pronounce the right language
@@ -66,12 +106,15 @@ function applyLanguage() {
   });
 
   // Things that are drawn by code also need refreshing
+  renderIntro();
   updateMatchTime();
   showResult(resultKey);
+  splitWordmark();
 }
 
 const langToggle = document.getElementById('lang-toggle');
 langToggle.addEventListener('click', () => {
+  playSound('click');
   lang = lang === 'en' ? 'sq' : 'en';
   localStorage.setItem('lang', lang);
   // Little blur crossfade on the switch itself
@@ -303,24 +346,35 @@ toggles.forEach((toggle) => {
 const floodSwitch = document.getElementById('floodlights');
 const heroPitch = document.querySelector('.hero__pitch');
 
-floodSwitch.addEventListener('click', () => {
-  const on = floodSwitch.getAttribute('aria-checked') !== 'true';
+// Turns the floodlights on or off, and remembers it for the next visit
+function setFloodlights(on) {
   floodSwitch.setAttribute('aria-checked', String(on));
   heroPitch.classList.toggle('floodlights-on', on);   // CSS fades the beams in 0.4s
+  localStorage.setItem('floodlights', on ? 'on' : 'off');
+}
+
+floodSwitch.addEventListener('click', () => {
+  setFloodlights(floodSwitch.getAttribute('aria-checked') !== 'true');
+  playSound('click');
 });
 
 
 /* ---------- 9. Keyboard shortcuts ---------- */
-// G GitHub · I Instagram · L LinkedIn · E copy email · P penalty game · ? this list
+// G GitHub · I Instagram · L LinkedIn · E copy email · P penalty game · S sound · ? this list
 // They can be switched off in the ? popup (accessibility rule WCAG 2.1.4).
 
 const dialog = document.getElementById('shortcuts');
 const shortcutsSwitch = document.getElementById('shortcuts-toggle');
 let shortcutsOn = localStorage.getItem('shortcuts') !== 'off';
 
+const shortcutsLabel = shortcutsSwitch.querySelector('.switch__label');
+
 function setShortcuts(on) {
   shortcutsOn = on;
   shortcutsSwitch.setAttribute('aria-checked', String(on));
+  // The label says the real state ("Shortcuts on" / "Shortcuts off")
+  shortcutsLabel.dataset.i18n = on ? 'keys.toggle' : 'keys.toggleOff';
+  shortcutsLabel.textContent = t(shortcutsLabel.dataset.i18n);
   localStorage.setItem('shortcuts', on ? 'on' : 'off');
 }
 
@@ -341,11 +395,12 @@ const SHORTCUTS = {
     document.getElementById('extra').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
     document.querySelector('.shot').focus({ preventScroll: true });
   },
+  s: () => toggleSound(),
   '?': () => { if (!dialog.open) dialog.showModal(); }
 };
 
 document.addEventListener('keydown', (event) => {
-  if (!shortcutsOn || dialog.open) return;
+  if (!shortcutsOn || dialog.open || lightbox.open) return;
   if (event.ctrlKey || event.altKey || event.metaKey) return;     // leave browser shortcuts alone
   const target = event.target;
   if (target.closest('input, textarea, select, [contenteditable="true"]')) return;  // typing
@@ -425,24 +480,33 @@ function showResult(key) {
   resultEl.classList.toggle('is-saved', key === 'game.saved');
 }
 
-function shoot(corner) {
+// corner = 'left', 'centre' or 'right'.
+// flung = true when the ball was dragged and flicked: it flies from where it was let go.
+function shoot(corner, flung = false) {
   if (busy) return;
   busy = true;
+  playSound('whistle');
 
   const dive = chooseKeeperDive(history);   // keeper decides BEFORE seeing this shot
   history.push(corner);
   const isGoal = dive !== corner;
 
-  resetPositions();
+  if (flung) {
+    if (window.gsap) gsap.set(keeper, { x: 0, y: 0, rotation: 0 });
+  } else {
+    resetPositions();
+  }
   moveTo(keeper, KEEPER_POSES[dive]);
   moveTo(ball, BALL_TARGETS[corner], () => {
     if (isGoal) {
       score.you += 1;
       showResult('game.goal');
       pulse(resultEl);
+      playSound('cheer');
     } else {
       score.keeper += 1;
       showResult('game.saved');
+      playSound('thud');
     }
     scoreYouEl.textContent = score.you;
     scoreKeeperEl.textContent = score.keeper;
@@ -466,14 +530,426 @@ document.getElementById('reset').addEventListener('click', () => {
 });
 
 
+// Runs a job when the browser has nothing more urgent to do (keeps phones responsive)
+const whenIdle = (job) => (window.requestIdleCallback ? requestIdleCallback(job, { timeout: 2000 }) : setTimeout(job, 200));
+
+
+/* ---------- 11. Sounds (OFF by default) ---------- */
+// The sounds are made in code with the Web Audio API: no sound files to download.
+// Nothing plays until the visitor turns sound on. The audio engine (AudioContext)
+// is only created the first time a sound plays, which is always after a click or key press.
+
+const soundSwitch = document.getElementById('sound-toggle');
+let soundOn = localStorage.getItem('sound') === 'on';   // off on a first visit
+let audio = null;
+
+function setSound(on) {
+  soundOn = on;
+  soundSwitch.setAttribute('aria-checked', String(on));
+  localStorage.setItem('sound', on ? 'on' : 'off');
+}
+
+function toggleSound() {
+  setSound(!soundOn);
+  playSound('click');   // only heard when sound was just turned ON
+}
+soundSwitch.addEventListener('click', toggleSound);
+
+function getAudio() {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+  return audio;
+}
+
+// A volume curve: fades in fast, then fades out until `length` seconds.
+// Everything is quiet on purpose (peak values well under 0.2).
+function volume(ctx, peak, length, attack = 0.01) {
+  const gain = ctx.createGain();
+  const now = ctx.currentTime;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(peak, now + attack);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + length);
+  gain.connect(ctx.destination);
+  return gain;
+}
+
+// A simple tone (oscillator) that plays for `length` seconds
+function tone(ctx, type, frequency, length, output) {
+  const osc = ctx.createOscillator();
+  osc.type = type;
+  osc.frequency.value = frequency;
+  osc.connect(output);
+  osc.start();
+  osc.stop(ctx.currentTime + length + 0.05);
+  return osc;
+}
+
+const SOUNDS = {
+  // Tiny click for switches
+  click(ctx) {
+    tone(ctx, 'sine', 1800, 0.05, volume(ctx, 0.03, 0.05, 0.003));
+  },
+  // Referee whistle: a high tone that wobbles fast (that wobble is the "pea" in the whistle)
+  whistle(ctx) {
+    const out = volume(ctx, 0.04, 0.4, 0.02);
+    const osc = tone(ctx, 'sine', 2900, 0.4, out);
+    const wobble = ctx.createOscillator();
+    const depth = ctx.createGain();
+    wobble.frequency.value = 30;
+    depth.gain.value = 140;
+    wobble.connect(depth);
+    depth.connect(osc.frequency);
+    wobble.start();
+    wobble.stop(ctx.currentTime + 0.45);
+  },
+  // Crowd cheer: filtered noise that swells and fades (a crowd is lots of noise at once)
+  cheer(ctx) {
+    const length = 0.9;
+    const buffer = ctx.createBuffer(1, Math.floor(ctx.sampleRate * length), ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    for (let i = 0; i < data.length; i += 1) data[i] = Math.random() * 2 - 1;
+    const noise = ctx.createBufferSource();
+    noise.buffer = buffer;
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.value = 1100;
+    filter.Q.value = 0.7;
+    noise.connect(filter);
+    filter.connect(volume(ctx, 0.06, length, 0.18));
+    noise.start();
+  },
+  // Soft low thud for a save: a deep tone that drops in pitch
+  thud(ctx) {
+    const osc = tone(ctx, 'sine', 140, 0.25, volume(ctx, 0.16, 0.25, 0.005));
+    osc.frequency.exponentialRampToValueAtTime(50, ctx.currentTime + 0.25);
+  }
+};
+
+function playSound(name) {
+  if (!soundOn) return;
+  try {
+    SOUNDS[name](getAudio());
+  } catch {
+    // This browser can't play Web Audio: stay quiet, everything else still works
+  }
+}
+
+
+/* ---------- 12. Screenshots: dithered dots + pop-up ---------- */
+
+// a) Dithering: the photo is redrawn as LED dots, lit (cyan) or off (navy).
+//    "Ordered dithering" compares each dot's brightness with a number from this
+//    4x4 Bayer grid. The grid spreads the lit dots evenly, so a 40% grey area
+//    gets about 40% lit dots in a neat pattern.
+const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+const ditherCache = new Map();   // image address -> finished canvas (worked out once)
+
+function ditherImage(img) {
+  const W = 336, H = 224, CELL = 4;          // 84 x 56 dots, one every 4 canvas pixels
+  const cols = W / CELL, rows = H / CELL;
+
+  // Shrink the photo so each canvas pixel is the average colour of one dot
+  const small = document.createElement('canvas');
+  small.width = cols;
+  small.height = rows;
+  const sctx = small.getContext('2d', { willReadFrequently: true });
+  sctx.drawImage(img, 0, 0, cols, rows);
+  const pixels = sctx.getImageData(0, 0, cols, rows).data;
+
+  const out = document.createElement('canvas');
+  out.width = W;
+  out.height = H;
+  const ctx = out.getContext('2d');
+  ctx.fillStyle = '#0a1628';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#22d3ee';
+  for (let y = 0; y < rows; y += 1) {
+    for (let x = 0; x < cols; x += 1) {
+      const i = (y * cols + x) * 4;
+      // Brightness 0..1 (green counts most, because our eyes see it best), a bit boosted
+      const light = Math.min(1, ((0.299 * pixels[i] + 0.587 * pixels[i + 1] + 0.114 * pixels[i + 2]) / 255) * 1.25);
+      const threshold = (BAYER[(y % 4) * 4 + (x % 4)] + 0.5) / 16;
+      if (light > threshold) {
+        ctx.beginPath();
+        ctx.arc(x * CELL + 2, y * CELL + 2, 1.4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  ditherCache.set(img.src, out);
+  return out;
+}
+
+// A copy of a cached canvas (one canvas can only be on the page once)
+function copyCanvas(source) {
+  const copy = document.createElement('canvas');
+  copy.width = source.width;
+  copy.height = source.height;
+  copy.getContext('2d').drawImage(source, 0, 0);
+  return copy;
+}
+
+function addDither(button) {
+  const img = button.querySelector('img');
+  try {
+    const cached = ditherCache.get(img.src);
+    const canvas = copyCanvas(cached || ditherImage(img));
+    canvas.className = 'thumb__dither';
+    canvas.setAttribute('aria-hidden', 'true');
+    button.insertBefore(canvas, img);
+    button.classList.add('is-dithered');   // CSS hides the real image until hover/focus/tap
+  } catch {
+    // Canvas didn't work: the real image just stays visible
+  }
+}
+
+// b) The pop-up (lightbox)
+const lightbox = document.getElementById('lightbox');
+const lbBackdrop = lightbox.querySelector('.lightbox__backdrop');
+const lbImg = lightbox.querySelector('.lightbox__img');
+const lbName = lightbox.querySelector('.lightbox__name');
+const lbLink = lightbox.querySelector('.lightbox__link');
+const lbCaption = lightbox.querySelector('.lightbox__caption');
+const lbClose = lightbox.querySelector('.lightbox__close');
+let lbButton = null;     // the screenshot button that opened it (focus goes back here)
+let lbClosing = false;
+
+const animateLightbox = () => window.gsap && !reduceMotion;
+
+// FLIP = First, Last, Invert, Play. We measure the small card (First) and the big
+// image in the pop-up (Last), then move/scale the big image so it sits exactly on
+// the card (Invert), and animate it back to normal (Play). So it seems to fly out of the card.
+function flipFrom(rect) {
+  const big = lbImg.getBoundingClientRect();
+  return {
+    x: rect.left - big.left,
+    y: rect.top - big.top,
+    scaleX: rect.width / big.width,
+    scaleY: rect.height / big.height
+  };
+}
+
+function openLightbox(button) {
+  lbButton = button;
+  const thumbImg = button.querySelector('img');
+  lbImg.src = thumbImg.currentSrc || thumbImg.src;   // small image straight away...
+  lbImg.alt = thumbImg.alt;
+  const big = new Image();                            // ...then swap in the sharp one when it's loaded
+  big.onload = () => { if (lbButton === button) lbImg.src = big.src; };
+  big.src = button.dataset.full;
+
+  lbName.textContent = button.dataset.name;
+  lbLink.href = button.dataset.url;
+  lbLink.setAttribute('aria-label', t(button.dataset.visitAria));
+
+  document.documentElement.classList.add('is-locked');   // the page behind can't scroll
+  lightbox.showModal();                                  // focus moves in, the rest of the page is blocked
+  lbClose.focus();
+
+  if (!animateLightbox()) return;
+  gsap.fromTo(lbImg, flipFrom(button.getBoundingClientRect()),
+    { x: 0, y: 0, scaleX: 1, scaleY: 1, duration: 0.5, ease: 'power3.out', transformOrigin: '0 0' });
+  gsap.fromTo([lbBackdrop, lbCaption, lbClose], { opacity: 0 },
+    { opacity: 1, duration: 0.3, ease: 'power2.out' });
+}
+
+function closeLightbox() {
+  if (lbClosing || !lightbox.open) return;
+  lbClosing = true;
+  const finish = () => {
+    lightbox.close();
+    document.documentElement.classList.remove('is-locked');
+    if (window.gsap) gsap.set([lbImg, lbBackdrop, lbCaption, lbClose], { clearProps: 'all' });
+    lbButton.focus({ preventScroll: true });
+    lbClosing = false;
+  };
+  if (!animateLightbox()) return finish();
+  // Fly back into the card (the same FLIP, the other way round)
+  gsap.to(lbImg, { ...flipFrom(lbButton.getBoundingClientRect()), duration: 0.4, ease: 'power2.out', transformOrigin: '0 0', onComplete: finish });
+  gsap.to([lbBackdrop, lbCaption, lbClose], { opacity: 0, duration: 0.3, ease: 'power2.out' });
+}
+
+// Focus trap: Tab and Shift+Tab go round the link and the close button, never out of the pop-up
+lightbox.addEventListener('keydown', (event) => {
+  if (event.key !== 'Tab') return;
+  const stops = [lbLink, lbClose];
+  const index = stops.indexOf(document.activeElement);
+  const next = event.shiftKey ? index - 1 : index + 1;
+  event.preventDefault();
+  stops[(next + stops.length) % stops.length].focus();
+});
+
+lbClose.addEventListener('click', closeLightbox);
+lbBackdrop.addEventListener('click', closeLightbox);
+// Esc: the browser wants to close the dialog at once; we stop that and fly back instead
+lightbox.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeLightbox();
+});
+
+function setUpScreenshots() {
+  document.querySelectorAll('.thumb--btn').forEach((button) => {
+    const img = button.querySelector('img');
+    // The images load lazily, so draw the dots once each image has arrived
+    if (img.complete && img.naturalWidth) whenIdle(() => addDither(button));
+    else img.addEventListener('load', () => whenIdle(() => addDither(button)), { once: true });
+
+    // On a phone there's no hover: a tap shows the real image (and opens the pop-up)
+    button.addEventListener('pointerdown', (event) => {
+      if (event.pointerType !== 'mouse') button.classList.add('is-revealed');
+    });
+    button.addEventListener('click', () => openLightbox(button));   // also Enter and Space
+  });
+}
+
+
+/* ---------- 13. Penalty fling: drag the ball and flick it ---------- */
+// Works with mouse and touch (pointer events). The direction of the flick picks
+// the corner, then the normal shoot() runs, so the keeper's brain still decides.
+
+const ballHandle = document.getElementById('ball-handle');
+const goalSvg = document.querySelector('.goal');
+let drag = null;
+
+ballHandle.addEventListener('pointerdown', (event) => {
+  if (busy) return;   // the ball is already flying
+  event.preventDefault();
+  ballHandle.setPointerCapture(event.pointerId);   // keep getting moves even outside the handle
+  ballHandle.classList.add('is-dragging');
+  if (window.gsap) gsap.set(ball, { x: 0, y: 0, scale: 1 });   // back on the spot if still in the net
+  drag = {
+    startX: event.clientX,
+    startY: event.clientY,
+    scale: 400 / goalSvg.clientWidth,   // screen pixels -> SVG units (the goal is 400 units wide)
+    dx: 0,
+    dy: 0
+  };
+});
+
+ballHandle.addEventListener('pointermove', (event) => {
+  if (!drag) return;
+  drag.dx = (event.clientX - drag.startX) * drag.scale;
+  drag.dy = (event.clientY - drag.startY) * drag.scale;
+  // The ball follows, but stays within 70 units of the spot
+  const distance = Math.hypot(drag.dx, drag.dy);
+  const limit = distance > 70 ? 70 / distance : 1;
+  if (window.gsap) gsap.set(ball, { x: drag.dx * limit, y: drag.dy * limit });
+});
+
+function releaseBall() {
+  if (!drag) return;
+  const { dx, dy } = drag;
+  drag = null;
+  ballHandle.classList.remove('is-dragging');
+
+  // Strong enough = pulled upwards (towards the goal) and far enough
+  const strong = dy < -25 && Math.hypot(dx, dy) > 35;
+  if (!strong) {
+    // Too weak: the ball springs back like a rubber band
+    if (window.gsap) gsap.to(ball, { x: 0, y: 0, duration: reduceMotion ? 0 : 0.6, ease: 'elastic.out(1, 0.45)' });
+    return;
+  }
+  // Sideways compared with upwards: more than about 1/3 to one side picks that corner
+  const sideways = dx / -dy;
+  const corner = sideways < -0.35 ? 'left' : sideways > 0.35 ? 'right' : 'centre';
+  shoot(corner, true);
+}
+
+ballHandle.addEventListener('pointerup', releaseBall);
+ballHandle.addEventListener('pointercancel', () => {
+  if (drag) { drag.dx = 0; drag.dy = 0; }   // cancelled (e.g. a phone call): just snap back
+  releaseBall();
+});
+
+
+/* ---------- 14. Rubber band lineup + kinetic wordmark ---------- */
+
+// a) Pull a pitch player a little (max about 40px); let go and it springs back.
+//    Mouse only, so on phones a swipe over the pitch still scrolls the page.
+function setUpRubberBand() {
+  document.querySelectorAll('.players .player').forEach((player) => {
+    let start = null;
+    player.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'touch') return;
+      start = { x: event.clientX, y: event.clientY };
+      player.setPointerCapture(event.pointerId);
+      gsap.killTweensOf(player);
+    });
+    player.addEventListener('pointermove', (event) => {
+      if (!start) return;
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
+      const distance = Math.hypot(dx, dy) || 1;
+      // tanh() grows fast at first, then flattens out near 1: it feels heavier the further you pull
+      const pull = 40 * Math.tanh(distance / 60);
+      gsap.set(player, { x: (dx / distance) * pull, y: (dy / distance) * pull });
+    });
+    const letGo = () => {
+      if (!start) return;
+      start = null;
+      gsap.to(player, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1.1, 0.4)', clearProps: 'transform' });
+    };
+    player.addEventListener('pointerup', letGo);
+    player.addEventListener('pointercancel', letGo);
+  });
+}
+
+// b) Kinetic type: the FULL TIME letters settle into place as you scroll to the
+//    bottom, and on desktop the letter under the mouse lifts a little.
+const wordmark = document.querySelector('.wordmark');
+let kineticReady = false;   // becomes true once GSAP + ScrollTrigger are loaded
+let wordmarkTween = null;
+
+function splitWordmark() {
+  if (!kineticReady || wordmark.querySelector('.wm-letter')) return;
+  const text = wordmark.textContent;
+  wordmark.textContent = '';
+  [...text].forEach((ch) => {
+    if (ch === ' ') {
+      wordmark.append(' ');
+      return;
+    }
+    const letter = document.createElement('span');
+    letter.className = 'wm-letter';
+    letter.textContent = ch;
+    wordmark.append(letter);
+  });
+
+  const letters = wordmark.querySelectorAll('.wm-letter');
+  if (wordmarkTween) wordmarkTween.scrollTrigger.kill();   // language changed: replace the old one
+  wordmarkTween = gsap.fromTo(letters,
+    { y: (i) => (i % 2 ? 28 : 14) },    // every other letter starts a bit lower
+    {
+      y: 0, ease: 'none', stagger: 0.06,
+      scrollTrigger: { trigger: '.footer', start: 'top bottom', end: 'bottom bottom', scrub: 0.5 }
+    });
+
+  if (finePointer) {
+    // yPercent (not y), so it adds to the scroll movement instead of fighting it
+    letters.forEach((letter) => {
+      letter.addEventListener('mouseenter', () => gsap.to(letter, { yPercent: -8, duration: 0.3, ease: 'power2.out' }));
+      letter.addEventListener('mouseleave', () => gsap.to(letter, { yPercent: 0, duration: 0.4, ease: 'power2.out' }));
+    });
+  }
+}
+
+
 /* ---------- Start up ---------- */
+// The intro words fade in on the first load only (not again when switching language)
+if (!reduceMotion) {
+  intro.classList.add('is-animating');
+  setTimeout(() => intro.classList.remove('is-animating'), 3000);
+}
 applyLanguage();
 setShortcuts(shortcutsOn);
+setSound(soundOn);
+setFloodlights(localStorage.getItem('floodlights') === 'on');
+setUpScreenshots();
 setInterval(updateMatchTime, 1000);
-onScroll();
+requestAnimationFrame(onScroll);   // next frame: the browser lays out the page first, so this read is free
 
 
-/* ---------- 11. Animations (GSAP) ---------- */
+/* ---------- 15. Animations (GSAP) ---------- */
 // Everything below is extra: the page works fine without it.
 
 // Loads a script file and tells us when it's ready
@@ -524,23 +1000,8 @@ function setUpScramble() {
   document.querySelectorAll('.scramble').forEach((el) => observer.observe(el));
 }
 
-// b) The hero intro appears word by word (only here).
-//    Done with a CSS animation (see .word in styles.css) instead of GSAP, so it
-//    doesn't have to wait for GSAP to download: the text shows up sooner on phones.
-function revealIntro() {
-  const intro = document.querySelector('.hero__intro');
-  const words = intro.textContent.trim().split(/\s+/);
-  intro.textContent = '';
-  words.forEach((word, i) => {
-    const span = document.createElement('span');
-    span.className = 'word';
-    span.style.setProperty('--i', i);   // word number: each word starts a little later
-    span.textContent = word;
-    intro.appendChild(span);
-    if (i < words.length - 1) intro.appendChild(document.createTextNode(' '));
-  });
-  intro.style.visibility = 'visible';
-}
+// b) The hero intro appears word by word: see renderIntro() in section 2.
+//    It's a CSS animation (.is-animating .word), so it doesn't wait for GSAP.
 
 // c) Pitch lines draw in once when the page opens
 function drawPitch() {
@@ -561,6 +1022,11 @@ function setUpScrollEffects() {
   // Headings slide up from behind an invisible line (the h2 has overflow: hidden)
   gsap.utils.toArray('.section__title .mask').forEach((el) => {
     gsap.from(el, { yPercent: 110, duration: 0.6, ease: 'power3.out', scrollTrigger: once(el) });
+  });
+
+  // Section subtitles: blurred and see-through at first, then sharp (once)
+  gsap.utils.toArray('.section__sub').forEach((el) => {
+    gsap.from(el, { filter: 'blur(6px)', opacity: 0, duration: 0.6, ease: 'power2.out', clearProps: 'filter', scrollTrigger: once(el) });
   });
 
   // Gentle fade-up for blocks
@@ -616,11 +1082,16 @@ function setUpScrollEffects() {
     parallax('.beams', 15);
     parallax('.led', -10);
   }
+
+  // Kinetic FULL TIME letters in the footer
+  kineticReady = true;
+  splitWordmark();
 }
 
 // Everything that needs GSAP
 function startGsapEffects() {
   drawPitch();
+  setUpRubberBand();
   if (finePointer) setUpCursorAndSpotlight();
   loadScript('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js')
     .then(setUpScrollEffects)
@@ -636,15 +1107,12 @@ function loadGsap() {
     .catch(() => document.documentElement.classList.remove('motion'));  // no GSAP: show everything
 }
 
-if (!reduceMotion) {
-  revealIntro();     // CSS only: runs straight away
-  setUpScramble();   // plain JavaScript
-}
+if (!reduceMotion) setUpScramble();   // plain JavaScript
 if (document.readyState === 'complete') loadGsap();
 else window.addEventListener('load', loadGsap);
 
 
-/* ---------- 12. Cursor and spotlight (desktop with a mouse only) ---------- */
+/* ---------- 16. Cursor and spotlight (desktop with a mouse only) ---------- */
 
 function setUpCursorAndSpotlight() {
   // Cursor ring that follows the mouse with a slight delay.
@@ -661,11 +1129,17 @@ function setUpCursorAndSpotlight() {
   }, { passive: true });
   document.addEventListener('mouseleave', () => cursor.classList.remove('is-visible'));
 
-  // Grow on links and buttons, turn into a football on the penalty corners
+  // Grow on links and buttons, turn into a football on the penalty corners,
+  // and show a word for what a click will do (elements with data-cursor="view" etc.)
+  const cursorLabel = cursor.querySelector('.cursor__label');
   document.addEventListener('mouseover', (event) => {
     const target = event.target.closest('a, button');
-    cursor.classList.toggle('is-ball', !!(target && target.classList.contains('shot')));
-    cursor.classList.toggle('is-link', !!target && !target.classList.contains('shot'));
+    const isShot = !!(target && target.classList.contains('shot'));
+    const action = event.target.closest('[data-cursor]');
+    cursor.classList.toggle('is-ball', isShot);
+    cursor.classList.toggle('is-link', !!target && !isShot);
+    cursor.classList.toggle('has-label', !!action);
+    if (action) cursorLabel.textContent = t('cursor.' + action.dataset.cursor);
   });
 
   // Spotlight over the hero pitch, like a stadium light sweeping the grass
