@@ -1,0 +1,11 @@
+# Only the website itself is published.
+# Everything is ignored first, then the site files are let back in with "!".
+# Prompts, docs, screenshots and notes stay on this computer only.
+/*
+!/.gitignore
+!/.nojekyll
+!/index.html
+!/styles.css
+!/main.js
+!/texts.js
+!/assets/
