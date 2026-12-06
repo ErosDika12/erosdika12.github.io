@@ -58,11 +58,8 @@
     }
   </script>
 
-  <!-- GSAP loads "async": it downloads alongside the page and doesn't hold anything up.
-       If it can't load, onerror removes the "motion" class so nothing stays hidden. -->
-  <script id="gsap-script" src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" async
-          onerror="document.documentElement.classList.remove('motion')"></script>
-  <!-- "defer" = run after the page is read, in this order -->
+  <!-- GSAP (animations) is loaded by main.js after the page has loaded, so it never slows the first paint.
+       "defer" = run after the page is read, in this order -->
 
   <script src="texts.js" defer></script>
   <script src="main.js" defer></script>

@@ -49,7 +49,8 @@ function applyLanguage() {
   document.querySelector('meta[name="description"]').setAttribute('content', t('meta.description'));
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
-    el.textContent = t(el.dataset.i18n);
+    const text = t(el.dataset.i18n);
+    if (el.textContent !== text) el.textContent = text;   // only touch the page when the text really changes
     if (el.classList.contains('roll')) el.dataset.text = el.textContent;  // the rollover copy
   });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
@@ -621,31 +622,26 @@ function setUpScrollEffects() {
 function startGsapEffects() {
   drawPitch();
   if (finePointer) setUpCursorAndSpotlight();
-
-  // ScrollTrigger loads after the page has finished loading (lazy)
-  const loadScrollTrigger = () => {
-    loadScript('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js')
-      .then(setUpScrollEffects)
-      .catch(() => {});   // if it fails, sections simply show without animating
-  };
-  if (document.readyState === 'complete') loadScrollTrigger();
-  else window.addEventListener('load', loadScrollTrigger);
+  loadScript('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js')
+    .then(setUpScrollEffects)
+    .catch(() => {});   // if it fails, sections simply show without animating
 }
 
-// GSAP downloads "async" (it doesn't hold up the page), so it may arrive after this file runs
-function whenGsapReady(callback) {
-  if (window.gsap) {
-    callback();
-  } else {
-    document.getElementById('gsap-script').addEventListener('load', callback);
-  }
+// GSAP is loaded only after the page has finished loading, so the text
+// appears first (faster on phones). The game also uses GSAP to move the
+// keeper, so we load it even with reduced motion (it then moves instantly).
+function loadGsap() {
+  loadScript('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js')
+    .then(() => { if (!reduceMotion) startGsapEffects(); })
+    .catch(() => document.documentElement.classList.remove('motion'));  // no GSAP: show everything
 }
 
 if (!reduceMotion) {
   revealIntro();     // CSS only: runs straight away
   setUpScramble();   // plain JavaScript
-  whenGsapReady(startGsapEffects);
 }
+if (document.readyState === 'complete') loadGsap();
+else window.addEventListener('load', loadGsap);
 
 
 /* ---------- 12. Cursor and spotlight (desktop with a mouse only) ---------- */
