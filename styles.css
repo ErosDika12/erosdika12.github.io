@@ -3,6 +3,25 @@
    Plain CSS. Sections follow the order of index.html.
    ========================================================= */
 
+/* ---------- 0. Fonts (files in assets/fonts) ----------
+   Each file is a "variable" font: one file holds every weight from 400 to 700.
+   They contain Latin letters, including the Albanian ë and ç.
+   font-display: swap = show text in a system font until the font arrives. */
+@font-face {
+  font-family: "Manrope";
+  src: url("assets/fonts/manrope-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 /* ---------- 1. Colours, fonts and sizes (change them here) ---------- */
 :root {
   --bg: #0a1628;              /* navy page background */

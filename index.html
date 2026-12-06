@@ -40,13 +40,11 @@
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 
-  <!-- Fonts: Manrope for headings and text, JetBrains Mono for scoreboard labels -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Loaded without blocking the first paint (faster on phones): it starts as a "preload"
-       and becomes a stylesheet when it arrives. The <noscript> line is for browsers without JS. -->
-  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Manrope:wght@400;500;700&display=swap"></noscript>
+  <!-- Fonts: Manrope for headings and text, JetBrains Mono for scoreboard labels.
+       They live in assets/fonts (no Google servers needed, faster on phones).
+       "preload" asks for them straight away; styles.css says how to use them. -->
+  <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 
   <link rel="stylesheet" href="styles.css">
 
