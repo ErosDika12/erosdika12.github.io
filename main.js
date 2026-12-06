@@ -1093,9 +1093,18 @@ function startGsapEffects() {
   drawPitch();
   setUpRubberBand();
   if (finePointer) setUpCursorAndSpotlight();
-  loadScript('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js')
-    .then(setUpScrollEffects)
-    .catch(() => {});   // if it fails, sections simply show without animating
+
+  // The scroll animations (ScrollTrigger) are only needed once the visitor scrolls,
+  // so we download and set them up on the first scroll. That keeps the page's
+  // start-up work small on slow phones. If the page opens already scrolled
+  // (e.g. a link to #match), they load straight away.
+  const loadScrollEffects = () => {
+    loadScript('https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js')
+      .then(setUpScrollEffects)
+      .catch(() => {});   // if it fails, sections simply show without animating
+  };
+  if (window.scrollY > 0) loadScrollEffects();
+  else window.addEventListener('scroll', loadScrollEffects, { passive: true, once: true });
 }
 
 // GSAP is loaded only after the page has finished loading, so the text
