@@ -1,6 +1,8 @@
 /* =========================================================
    Eros Dika · Matchday
    Plain CSS. Sections follow the order of index.html.
+   Every colour lives in section 1 (the two themes). Nothing below
+   uses a colour code directly: only var(--name).
    ========================================================= */
 
 /* ---------- 0. Fonts (files in assets/fonts) ----------
@@ -22,35 +24,105 @@
   font-display: swap;
 }
 
-/* ---------- 1. Colours, fonts and sizes (change them here) ---------- */
-:root {
-  --bg: #0a1628;              /* navy page background */
-  --surface: #11213a;         /* deep navy: cards, game box, nav on scroll */
-  --text: #f4f6fb;            /* ghost white */
-  --muted: #9fb0c8;           /* labels, secondary text */
-  --accent: #22d3ee;          /* cyan: links, pitch lines, timeline, focus rings */
-  --accent-soft: rgba(34, 211, 238, .14);
-  --lime: #c6f432;            /* lime highlight: rare on purpose (list below) */
-  --lime-glow: 0 0 6px rgba(198, 244, 50, .55);
-  --line-soft: rgba(159, 176, 200, .18);   /* quiet borders */
-  --pitch-stroke: rgba(34, 211, 238, .8);  /* pitch lines (the floodlights make them brighter) */
-  --pitch-width: 1.5;
+/* ---------- 1. Two themes: DAY match (light) and NIGHT match (dark) ----------
+   The little script at the top of index.html sets data-theme on <html> before
+   anything is drawn. Same variable names in both themes, different values.
 
-  /* Lime WITH a small glow, exactly 5 places:
-     1. .live (LIVE badge)          2. .cta__dot (open for projects dot)
-     3. .game__result.is-goal       4. timer digits    5. penalty score digits
-     (4 and 5 both use .led__digits)
-     Lime as TEXT colour only (no glow): the 4 key words in the hero intro (.hl),
-     the active EN/SQ choice, an open timeline card's title, the active lineup
-     player's name, and the cursor's feedforward word.
-     Lime on navy has a contrast of about 14:1 (WCAG AA needs 4.5:1). */
+   --hl is the highlight colour. With a glow (--hl-glow, night only) in 5 places:
+     1. .live (LIVE)   2. .cta__dot   3. .game__result.is-goal
+     4. timer digits   5. penalty score digits (4 and 5 both use .led__digits)
+   As plain text colour (no glow): the hero key words (.hl), the active EN/SQ,
+   an open timeline card (title + minute), the active lineup player and the
+   cursor's word. --red is only for SAVED. */
+:root,
+html[data-theme="day"] {
+  color-scheme: light;               /* scrollbars and form controls in light colours */
+  --bg: #f3efe6;
+  --surface: #e9e3d6;
+  --surface-2: #fbf8f2;
+  --text: #151515;
+  --muted: #5f5a50;
+  --accent: #151515;
+  --link: #1f4fd1;
+  --hl: #1f4fd1;
+  --hl-glow: none;
+  --red: #ad3320;                    /* the brief said #c23a26: only 4.18:1 on the game box, so darkened */
+  --line-soft: rgba(21, 21, 21, .14);
+  --pitch-stroke: rgba(21, 21, 21, .78);
+  --shadow: 0 1px 2px rgba(21, 21, 21, .06), 0 8px 24px rgba(21, 21, 21, .08);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .7);
+  --grain-opacity: .05;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .082 0 0 0 0 .082 0 0 0 0 .082 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");   /* noise tile in the text colour #151515 */
+
+  /* Extra theme values used by single effects */
+  --spot: var(--hl);                              /* spotlight cards: blue by day */
+  --grass-band: rgba(21, 21, 21, .035);           /* hero mowing stripes */
+  --pitch-bright: var(--text);                    /* lines under the hero spotlight */
+  --pitch-lit: var(--pitch-stroke);               /* lines under floodlights (night only) */
+  --backdrop: rgba(243, 239, 230, .9);            /* behind pop-ups */
+  --lift-shadow: drop-shadow(0 12px 18px rgba(21, 21, 21, .18));   /* lifted screenshot */
+}
+html[data-theme="night"] {
+  color-scheme: dark;
+  --bg: #0b0d12;
+  --surface: #141a26;
+  --surface-2: #1b2232;
+  --text: #f2f4f8;
+  --muted: #8f98ab;
+  --accent: #22d3ee;
+  --link: #22d3ee;
+  --hl: #c6f432;
+  --hl-glow: 0 0 6px rgba(198, 244, 50, .55);
+  --red: #ff5a5f;
+  --line-soft: rgba(143, 152, 171, .18);
+  --pitch-stroke: rgba(34, 211, 238, .8);
+  --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .45);
+  --edge: inset 0 1px 0 rgba(255, 255, 255, .06);
+  --grain-opacity: .08;
+  --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .949 0 0 0 0 .957 0 0 0 0 .973 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");   /* noise tile in the text colour #f2f4f8 */
+
+  --spot: var(--accent);
+  --grass-band: rgba(159, 176, 200, .045);
+  --pitch-bright: #b9f6ff;
+  --pitch-lit: #8ff0ff;
+  --backdrop: rgba(11, 13, 18, .88);
+  --lift-shadow: drop-shadow(0 12px 18px rgba(0, 0, 0, .45));
+}
+
+/* ---------- 1b. Values that are the same in both themes ---------- */
+:root {
+  /* Made from the theme colours above, so they follow the theme */
+  --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+
+  /* The Python console is always dark (a terminal is dark), in both themes */
+  --console-bg: #0b0d12;
+  --console-text: #f2f4f8;
+  --console-prompt: #22d3ee;
+  --console-muted: #8f98ab;
+  --console-line: rgba(143, 152, 171, .18);
+
+  /* Masks only use how see-through a colour is, never the colour itself */
+  --mask-solid: #000;
+  --mask-light: #fff;                 /* SVG masks use brightness: white = visible */
 
   --sans: "Manrope", system-ui, -apple-system, "Segoe UI", sans-serif;
   --mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
 
-  --radius: 4px;              /* the brief says max 6px */
+  /* Corners. Never more than 14px, never pill-shaped. */
+  --r-sm: 6px;    /* buttons, switches */
+  --r-md: 10px;   /* cards, game box, console */
+  --r-lg: 14px;   /* lightbox image */
+
+  /* Spacing scale: only these steps are used */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px; --s-5: 24px;
+  --s-6: 32px; --s-7: 48px; --s-8: 64px; --s-9: 96px; --s-10: 144px;
+
+  /* The 12-column grid inside .container */
+  --cols: repeat(12, minmax(0, 1fr));
+  --gap: 24px;
+
   --ease: cubic-bezier(.22, 1, .36, 1);   /* an "ease-out" curve */
-  --speed: .3s;
+  --speed: .2s;                           /* hover speed */
 }
 
 /* ---------- 2. Basics ---------- */
@@ -59,28 +131,32 @@
 
 html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 html.is-locked { overflow: hidden; }   /* page can't scroll while the pop-up is open */
+/* Browsers without View Transitions: a short colour crossfade on html and body only */
+html.theme-fade,
+html.theme-fade body { transition: background-color .3s var(--ease), color .3s var(--ease); }
 
 body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
   font-family: var(--sans);
-  font-size: 17px;
+  font-size: 1.0625rem;      /* 17px */
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;   /* safety net: never scroll sideways */
+  overflow-x: hidden;        /* safety net: never scroll sideways */
 }
 
-/* Grain: very light static noise over the background (an SVG noise tile).
-   z-index -1 puts it above the mesh gradients (-2) but under all content. */
+/* Grain: very light static noise over the background, a small tiled noise picture in
+   the theme's text colour (dark specks by day, light at night). A tiled background is
+   cheap to draw, even on a full-screen fixed layer. */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  opacity: .07;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  opacity: var(--grain-opacity);
+  background-image: var(--grain);
 }
 
 h1, h2, h3, p, dl, dd { margin: 0; }
@@ -90,66 +166,140 @@ button { font: inherit; color: inherit; }
 img { max-width: 100%; display: block; }
 kbd {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   padding: 1px 6px;
   border: 1px solid var(--line-soft);
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--surface);
 }
 
+/* Typography details */
+h1, h2, h3 { text-wrap: balance; overflow-wrap: break-word; }
+p { max-width: 62ch; text-wrap: pretty; }
+html[lang="sq"] p { hyphens: auto; }   /* long Albanian words may break with a hyphen */
+/* Trim the empty space above capitals and below the baseline, so headings line up
+   exactly with their neighbours. Only in browsers that support it. */
+@supports (text-box: trim-both cap alphabetic) {
+  h1, .trophy__name { text-box: trim-both cap alphabetic; }   /* not the timeline h3s: their 44px buttons must keep their height */
+}
+/* Numbers that change (timer, scores, minutes) keep the same width */
+.led__digits, .event__minute, .game__score, #match-time { font-variant-numeric: tabular-nums; }
+
 .container {
   width: 100%;
-  max-width: 1080px;
+  max-width: 1240px;
   margin: 0 auto;
-  padding-left: 24px;
-  padding-right: 24px;
+  padding-inline: var(--s-5);
 }
 
 /* Visible focus ring for keyboard users, on every link and button */
 :focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
 }
 
 .skip-link {
   position: absolute;
   left: 16px;
-  top: -60px;
+  top: 12px;
+  transform: translateY(calc(-100% - 24px));   /* fully off screen at any text size */
   padding: 10px 14px;
   background: var(--accent);
   color: var(--bg);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   z-index: 100;
 }
-.skip-link:focus { top: 12px; }
+.skip-link:focus { transform: none; }
 
-/* Small monospace "scoreboard" label above each section title */
+/* ONE label style for every small monospace label on the site */
 .label {
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: .12em;
-  color: var(--muted);
+  font-size: .75rem;          /* 12px */
+  font-weight: 500;
+  line-height: 1.2;
+  letter-spacing: .14em;
   text-transform: uppercase;
+  color: var(--muted);
 }
 
+/* Text links: thin underline that turns highlight-coloured on hover */
+.text-link {
+  color: var(--link);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: .22em;
+  text-decoration-color: currentColor;
+  transition: text-decoration-color var(--speed) var(--ease);
+}
+.text-link:hover { text-decoration-color: var(--hl); }
+
+/* ---------- 2b. Sections and their headers ---------- */
 .section {
   position: relative;
-  padding-top: 120px;
-  scroll-margin-top: 40px;  /* so the sticky nav doesn't cover titles */
+  padding-block: clamp(96px, 6rem + 6vw, 176px);
+  scroll-margin-top: 0;
 }
 
-.section__title {
-  margin-top: 10px;
-  margin-bottom: 48px;
-  font-size: clamp(30px, 4.5vw, 44px);
-  font-weight: 700;
-  letter-spacing: -.02em;
-  line-height: 1.15;
-  overflow: hidden;              /* the "invisible line" the heading slides up from */
-  padding-bottom: .08em;         /* room for letters like g and y */
+/* Every visible section except the hero is numbered 01, 02, 03 ... by a CSS counter.
+   Hidden sections don't count, so un-hiding the interview renumbers everything by itself. */
+main { counter-reset: section; }
+main > section:not([hidden]):not(#top) { counter-increment: section; }
+
+.section__head {
+  display: grid;
+  grid-template-columns: var(--cols);
+  column-gap: var(--gap);
+  margin-bottom: var(--s-8);
 }
-.section__title .mask { display: inline-block; }
+.section__mark {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--s-4);
+}
+.section__num {
+  font-size: clamp(4.5rem, 2rem + 9vw, 11rem);
+  font-weight: 700;
+  letter-spacing: -.05em;
+  line-height: .8;
+  color: transparent;
+  -webkit-text-stroke: 1px var(--accent);   /* outline only */
+  opacity: .55;
+  user-select: none;
+}
+.section__num::before { content: counter(section, decimal-leading-zero); }
+.section__mark .label { margin-top: var(--s-2); }
+.section__mark .label::before { content: "/ "; }
+
+.section__title {
+  grid-column: 1 / 11;
+  margin-top: var(--s-5);
+  font-size: clamp(2.5rem, 1.4rem + 4.6vw, 6rem);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: .95;
+  overflow: hidden;              /* the "invisible line" the heading slides up from */
+  padding-bottom: .12em;         /* room for letters like g and y */
+}
+.section__title .mask { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
+
+/* Lead text: hero intro and section subtitles */
+.hero__intro,
+.section__sub,
+.fulltime__text,
+.lineup__note {
+  font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem);
+  font-weight: 450;
+  letter-spacing: -.005em;
+  line-height: 1.5;
+}
+.section__sub {
+  grid-column: 1 / 8;
+  margin-top: var(--s-5);
+  color: var(--muted);
+}
 
 /* ---------- 3. Reading progress bar ---------- */
 .progress {
@@ -184,19 +334,19 @@ kbd {
   top: 0;
   z-index: 50;
   border-bottom: 1px solid transparent;
-  transition: background-color var(--speed) var(--ease), border-color var(--speed) var(--ease);
+  transition: background-color .3s var(--ease), border-color .3s var(--ease);
 }
 /* main.js adds .is-scrolled once you scroll down */
 .nav.is-scrolled {
-  background: rgba(17, 33, 58, .92);
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
   border-bottom-color: var(--line-soft);
 }
 
 .nav__inner {
   display: flex;
   align-items: center;
-  gap: 16px;
-  height: 60px;
+  gap: var(--s-3);
+  height: 64px;
 }
 .nav nav { margin-left: auto; }
 
@@ -206,23 +356,25 @@ kbd {
   width: 44px;
   height: 44px;
   border: 1px solid var(--accent);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   font-weight: 500;
   letter-spacing: .04em;
   flex-shrink: 0;
 }
 
+.nav__links a { display: inline-block; line-height: 44px; min-width: 44px; }   /* 44px tall tap target (line-height keeps the rollover aligned) */
 .nav__links {
   display: flex;
-  gap: 24px;
+  gap: var(--s-5);
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: .1em;
+  font-size: .75rem;
+  font-weight: 500;
+  letter-spacing: .14em;
 }
 
-/* Language switch: the active language is bright, the other is muted */
+/* Language switch: the active language is in the highlight colour */
 .lang {
   display: inline-flex;
   align-items: center;
@@ -231,19 +383,64 @@ kbd {
   padding: 0 10px;
   background: transparent;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .08em;
   color: var(--muted);
   cursor: pointer;
+  transition: border-color var(--speed) var(--ease);
 }
 .lang__opt { transition: color var(--speed) var(--ease), filter var(--speed) var(--ease), opacity var(--speed) var(--ease); }
-.lang__opt.is-active { color: var(--lime); }
+.lang__opt.is-active { color: var(--hl); }
 .lang__sep { opacity: .5; }
 /* Crossfade with a little blur while switching */
 .lang.is-switching .lang__opt { filter: blur(2px); opacity: .4; }
 .lang:hover { border-color: var(--accent); }
+
+/* Square icon buttons in the nav and footer (sound, theme, keyboard) */
+.sound,
+.theme-btn,
+.icon-btn {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  padding: 0;
+  background: transparent;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: border-color var(--speed) var(--ease);
+}
+.sound:hover, .theme-btn:hover, .icon-btn:hover { border-color: var(--accent); }
+.sound__icon,
+.theme-btn__icon,
+.icon-btn__svg {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity .25s var(--ease), filter .25s var(--ease);
+}
+.icon-btn__svg { position: static; width: 20px; height: 20px; stroke: var(--text); }
+
+/* Sound: two speaker icons on top of each other that crossfade */
+.sound__on { opacity: 0; filter: blur(3px); stroke: var(--accent); }
+.sound[aria-checked="true"] .sound__on { opacity: 1; filter: blur(0); }
+.sound[aria-checked="true"] .sound__off { opacity: 0; filter: blur(3px); }
+
+/* Theme: sun (day) crossfades with a blur into a floodlight tower (night) */
+.theme-btn__icon { stroke: var(--text); }
+.theme-btn__tower { opacity: 0; filter: blur(3px); }
+html[data-theme="night"] .theme-btn__sun { opacity: 0; filter: blur(3px); }
+html[data-theme="night"] .theme-btn__tower { opacity: 1; filter: blur(0); }
 
 /* ---------- 5. Interaction style A: ROLLOVER (nav + project links) ----------
    Like a scoreboard flip: on hover the label slides up and a copy rolls in
@@ -267,7 +464,7 @@ kbd {
   top: 0;
   white-space: nowrap;
   color: var(--roll-color);
-  transition: transform var(--speed) var(--ease);
+  transition: transform .3s var(--ease);
 }
 .roll::after {
   top: 100%;            /* the copy waits just below */
@@ -278,21 +475,38 @@ kbd {
 .roll:focus-visible::before,
 .roll:focus-visible::after { transform: translateY(-100%); }
 
-/* ---------- 6. Hero ---------- */
+/* ---------- 6. Hero ----------
+   12-column grid: the text sits in columns 1-7 and the pitch in 6-12,
+   so they overlap by two columns. The pitch is behind the text. */
 .hero {
   position: relative;
-  min-height: calc(100vh - 60px);
+  min-height: calc(100vh - 64px);
   display: flex;
   align-items: center;
 }
 .hero__inner {
   display: grid;
-  grid-template-columns: 1.05fr .95fr;
+  grid-template-columns: var(--cols);
+  column-gap: var(--gap);
   align-items: center;
-  gap: 56px;
-  padding-top: 64px;
-  padding-bottom: 120px;
+  padding-block: var(--s-8) var(--s-9);
 }
+.hero__text {
+  grid-column: 1 / 8;
+  grid-row: 1;
+  position: relative;
+  z-index: 2;
+}
+/* The pitch sits behind the text (z-index 1), but its switch sits in front (z-index 3),
+   at the right end, away from where the text overlaps the pitch, so it can always be clicked */
+.hero__pitch {
+  grid-column: 6 / 13;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+}
+.hero__pitch .pitch-stage { z-index: 1; }
+.hero__pitch .switch { position: relative; z-index: 3; align-self: flex-end; }
 
 /* Background layers (mesh + pixel fade), behind the grain */
 .hero__bg,
@@ -305,8 +519,9 @@ kbd {
 }
 .hero__bg .mesh { z-index: auto; }
 
-/* ---------- 7. Mesh gradient (hero + full time) ----------
+/* ---------- 7. Mesh gradient (hero + full time), NIGHT ONLY ----------
    Three soft round blobs that drift very slowly. Only transform is animated. */
+html[data-theme="day"] .mesh { display: none; }
 .blob {
   position: absolute;
   width: 70vmax;
@@ -316,13 +531,13 @@ kbd {
 .blob--cyan {
   top: -30vmax;
   right: -20vmax;
-  background: radial-gradient(circle, rgba(34, 211, 238, .14), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 14%, transparent), transparent 65%);
   animation: drift-a 26s ease-in-out infinite alternate;
 }
 .blob--navy {
   bottom: -35vmax;
   left: -25vmax;
-  background: radial-gradient(circle, rgba(17, 33, 58, .95), transparent 65%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--surface) 95%, transparent), transparent 65%);
   animation: drift-b 32s ease-in-out infinite alternate;
 }
 .blob--deep {
@@ -330,14 +545,14 @@ kbd {
   left: 25%;
   width: 50vmax;
   height: 50vmax;
-  background: radial-gradient(circle, rgba(34, 211, 238, .06), transparent 60%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--accent) 6%, transparent), transparent 60%);
   animation: drift-a 40s ease-in-out infinite alternate-reverse;
 }
 @keyframes drift-a { to { transform: translate(-8vmax, 6vmax); } }
 @keyframes drift-b { to { transform: translate(10vmax, -5vmax); } }
 
 /* ---------- 8. Pixel fade at the bottom of the hero ----------
-   Four rows of square pixels, 25% / 50% / 75% / 100% filled with navy,
+   Four rows of square pixels, 25% / 50% / 75% / 100% filled with the page colour,
    like an old stadium screen fading out. Made with CSS gradients only. */
 .pixel-fade {
   position: absolute;
@@ -360,10 +575,6 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   gap: 4px 10px;
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: .08em;
-  color: var(--muted);
 }
 
 /* ---------- 9. LED dot-matrix board (match timer + penalty score) ----------
@@ -373,19 +584,13 @@ kbd {
   display: inline-flex;
   flex-direction: column;
   gap: 6px;
-  margin-top: 18px;
+  margin-top: var(--s-5);
   padding: 12px 16px 10px;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   background:
-    radial-gradient(rgba(34, 211, 238, .12) .8px, transparent 1.1px) 0 0 / 3px 3px,
+    radial-gradient(var(--line-soft) .8px, transparent 1.1px) 0 0 / 3px 3px,   /* unlit dots */
     var(--surface);
-}
-.led__label {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: .14em;
-  color: var(--muted);
 }
 .led__digits {
   display: inline-block;
@@ -394,38 +599,35 @@ kbd {
   font-size: clamp(22px, 3vw, 30px);
   line-height: 1.1;
   letter-spacing: .06em;
-  color: var(--lime);                                   /* lime 4 + 5 */
-  filter: drop-shadow(0 0 3px rgba(198, 244, 50, .55));  /* small glow */
-  font-variant-numeric: tabular-nums;
+  color: var(--hl);                 /* special places 4 + 5 */
+  text-shadow: var(--hl-glow);
 }
 .led__digits--small { font-size: 26px; vertical-align: middle; }
 .dots {
-  -webkit-mask-image: radial-gradient(circle, #000 55%, transparent 62%);
-  mask-image: radial-gradient(circle, #000 55%, transparent 62%);
+  -webkit-mask-image: radial-gradient(circle, var(--mask-solid) 55%, transparent 62%);
+  mask-image: radial-gradient(circle, var(--mask-solid) 55%, transparent 62%);
   -webkit-mask-size: 3px 3px;
   mask-size: 3px 3px;
 }
 
 .hero__name {
-  margin-top: 26px;
-  font-size: clamp(48px, 8vw, 92px);
+  margin-top: var(--s-6);
+  font-size: clamp(3.5rem, 1.6rem + 8vw, 9rem);
   font-weight: 700;
-  letter-spacing: -.035em;
-  line-height: 1;
+  letter-spacing: -.045em;
+  line-height: .88;
+  white-space: nowrap;              /* one line on desktop (mobile overrides below) */
 }
 
 .hero__role {
-  margin-top: 14px;
-  font-size: clamp(18px, 2.2vw, 22px);
+  margin-top: var(--s-5);
+  font-size: clamp(1.125rem, 1rem + .5vw, 1.375rem);
   color: var(--muted);
 }
 
-.hero__intro {
-  margin-top: 26px;
-  max-width: 34em;
-}
-/* Key words in lime (text colour only, no glow) */
-.hl { color: var(--lime); }
+.hero__intro { margin-top: var(--s-5); }
+/* Key words in the highlight colour (text colour only, no glow) */
+.hl { color: var(--hl); }
 /* Word-by-word reveal: each word fades up, 25ms after the one before (--i = word number).
    Only on the first load (main.js removes .is-animating afterwards). */
 .hero__intro .word { display: inline-block; }
@@ -440,31 +642,33 @@ kbd {
 .motion .hero__intro { visibility: hidden; }
 
 /* ---------- 10. Interaction style B: VIEWFINDER (main CTA) ----------
-   Four corner marks, like the corners of a pitch, close in on hover. */
+   Four corner marks, like the corners of a pitch, close in on hover.
+   On desktop the whole button is also pulled towards the mouse (main.js). */
 .cta {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 10px;
   min-height: 48px;
-  margin-top: 34px;
+  margin-top: var(--s-6);
   padding: 14px 18px;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
+  font-weight: 500;
   letter-spacing: .1em;
   transition: border-color var(--speed) var(--ease), background-color var(--speed) var(--ease);
 }
+.cta__inner { display: inline-flex; align-items: center; gap: 10px; }
 .cta__dot {
   width: 8px;
   height: 8px;
   border-radius: 50%;
-  background: var(--lime);          /* lime 2 */
-  box-shadow: var(--lime-glow);
+  background: var(--hl);            /* special place 2 */
+  box-shadow: var(--hl-glow);
   flex-shrink: 0;
 }
-.cta__arrow { display: inline-block; transition: transform var(--speed) var(--ease); }
+.cta__arrow { display: inline-block; position: relative; top: -1px; transition: transform var(--speed) var(--ease); }
 
 .cta::before,
 .cta::after,
@@ -501,7 +705,13 @@ kbd {
 .cta:focus-visible { outline-offset: 10px; }
 
 /* ---------- 11. Pitch, spotlight and floodlights ---------- */
-.pitch-stage { position: relative; }
+.pitch-stage {
+  position: relative;
+  /* Where the hero text overlaps the pitch (its left part), the pitch is at 35%,
+     so the text in front stays easy to read */
+  -webkit-mask-image: linear-gradient(90deg, color-mix(in srgb, var(--mask-solid) 35%, transparent) 38%, var(--mask-solid) 50%);
+  mask-image: linear-gradient(90deg, color-mix(in srgb, var(--mask-solid) 35%, transparent) 38%, var(--mask-solid) 50%);
+}
 .pitch,
 .beams {
   display: block;
@@ -513,7 +723,7 @@ kbd {
    grass area only (the SVG has 30 units of margin left/right and 10 top/bottom). */
 .pitch {
   background-image: repeating-linear-gradient(90deg,
-    rgba(159, 176, 200, .045) 0 7.1429%, transparent 7.1429% 14.2857%);
+    var(--grass-band) 0 7.1429%, transparent 7.1429% 14.2857%);
   background-size: 94.6% 97.14%;
   background-position: 50% 50%;
   background-repeat: no-repeat;
@@ -525,11 +735,15 @@ kbd {
   opacity: 0;
   transition: opacity .4s var(--ease);
 }
-.pitch__grass { fill: rgba(17, 33, 58, .45); }
+/* SVG gradient colours follow the theme */
+.stop-accent { stop-color: var(--accent); }
+.stop-mask { stop-color: var(--mask-light); }
+
+.pitch__grass { fill: color-mix(in srgb, var(--surface) 45%, transparent); }
 .pitch-line {
   fill: none;
   stroke: var(--pitch-stroke);
-  stroke-width: var(--pitch-width);
+  stroke-width: var(--pitch-width, 1.5);
   vector-effect: non-scaling-stroke;   /* lines stay thin at any size */
   transition: stroke .4s var(--ease);
 }
@@ -540,11 +754,12 @@ kbd {
 /* Spotlight (desktop only, main.js moves it): a brighter copy of the lines */
 .spot { opacity: 0; transition: opacity var(--speed) var(--ease); pointer-events: none; }
 .hero__pitch.is-lit .spot { opacity: 1; }
-.pitch-bright { --pitch-stroke: #b9f6ff; --pitch-width: 2.2; }
+.pitch-bright { --pitch-stroke: var(--pitch-bright); --pitch-width: 2.2; }
 
-/* Floodlights on: beams fade in, lines get brighter */
-.hero__pitch.floodlights-on .beams { opacity: 1; }
-.hero__pitch.floodlights-on { --pitch-stroke: #8ff0ff; }
+/* Night match: the floodlight beams fade in (main.js adds .beams-on after the
+   theme circle has finished) and the lines get brighter */
+.hero__pitch.beams-on .beams { opacity: 1; }
+.hero__pitch.beams-on { --pitch-stroke: var(--pitch-lit); }
 
 /* Starting state for the draw-in, only when motion is allowed.
    GSAP then animates the offset to 0. */
@@ -558,12 +773,12 @@ kbd {
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  margin-top: 16px;
+  margin-top: var(--s-4);
   padding: 0;
   background: none;
   border: 0;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .08em;
   color: var(--muted);
   cursor: pointer;
@@ -573,7 +788,7 @@ kbd {
   width: 36px;
   height: 20px;
   border: 1px solid var(--line-soft);
-  border-radius: 4px;            /* square-ish, not a pill */
+  border-radius: var(--r-sm);    /* square-ish, not a pill */
   background: var(--surface);
   transition: background-color var(--speed) var(--ease), border-color var(--speed) var(--ease);
 }
@@ -583,7 +798,7 @@ kbd {
   left: 3px;
   width: 12px;
   height: 12px;
-  border-radius: 2px;
+  border-radius: 3px;
   background: var(--muted);
   transition: transform var(--speed) var(--ease), background-color var(--speed) var(--ease);
 }
@@ -592,27 +807,45 @@ kbd {
 .switch[aria-checked="true"] .switch__thumb { transform: translateX(16px); background: var(--accent); }
 
 /* ---------- 12. Interview ---------- */
-.interview { display: grid; gap: 28px; max-width: 46em; }
+.interview { display: grid; gap: var(--s-5); max-width: 46em; }
 .interview dt {
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: .8125rem;
   letter-spacing: .06em;
   color: var(--accent);
 }
-.interview dd { margin-top: 6px; font-size: 19px; }
+.interview dd { margin-top: var(--s-2); font-size: 1.1875rem; }
 
-/* ---------- 13. Match timeline ---------- */
-.timeline {
-  position: relative;
-  padding-left: 40px;
+/* ---------- 13. Match timeline ----------
+   Each event is a 12-column row: the minute (huge) in columns 1-3, the card in 4-12.
+   The rail runs down the gap between columns 3 and 4.
+   BLUEPRINT GRID behind the section: fine lines every 48px, stronger every 240px,
+   fading out towards the edges. */
+#match::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px),
+    linear-gradient(var(--line-soft) 1px, transparent 1px),
+    linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
+  background-size: 240px 240px, 240px 240px, 48px 48px, 48px 48px;
+  -webkit-mask-image: radial-gradient(ellipse at center, var(--mask-solid) 30%, transparent 75%);
+  mask-image: radial-gradient(ellipse at center, var(--mask-solid) 30%, transparent 75%);
 }
+
+.timeline { position: relative; }
 .timeline__rail {
   position: absolute;
-  left: 7px;
-  top: 6px;
-  bottom: 6px;
+  /* the middle of the gap between column 3 and column 4 */
+  left: calc((100% - 11 * var(--gap)) / 12 * 3 + 2.5 * var(--gap));
+  top: 0;
+  bottom: 0;
   width: 1px;
-  background: rgba(34, 211, 238, .35);
+  background: color-mix(in srgb, var(--accent) 35%, transparent);
 }
 .timeline__ball {
   position: absolute;
@@ -628,51 +861,51 @@ kbd {
   margin-top: -3px;
 }
 
-.timeline__list { display: grid; gap: 44px; }
+.timeline__list { display: grid; gap: var(--s-7); }
+.event {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cols);
+  column-gap: var(--gap);
+  align-items: start;
+  transition: opacity .3s var(--ease);
+}
 /* When one card is open, the others step back (stage the focus) */
-.event { position: relative; transition: opacity var(--speed) var(--ease); }
 .timeline.has-open .event:not(.is-open) { opacity: .5; }
 
-.event::before {
-  content: "";
-  position: absolute;
-  left: -37px;
-  top: 9px;
-  width: 9px;
-  height: 1px;
-  background: var(--accent);
-}
-
 .event__minute {
-  min-height: 20px;
-  margin-bottom: 10px;
+  grid-column: 1 / 4;
+  padding-top: var(--s-5);
+  padding-right: var(--s-2);
+  text-align: right;
   font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: .1em;
-  color: var(--muted);
-}
-.live {
-  display: inline-block;
-  padding: 2px 7px;
-  border-radius: 3px;
-  background: var(--lime);          /* lime 1 */
-  color: var(--bg);
+  font-size: clamp(2rem, 1rem + 3vw, 4rem);
   font-weight: 700;
-  box-shadow: var(--lime-glow);
+  line-height: 1;
+  letter-spacing: -.02em;
+  color: var(--muted);
+  transition: color .3s var(--ease);
+}
+.event.is-open .event__minute { color: var(--hl); }
+.live {
+  color: var(--hl);                 /* special place 1 */
+  text-shadow: var(--hl-glow);
 }
 .dot {
   display: inline-block;
-  width: 5px;
-  height: 5px;
-  margin-top: 7px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--muted);
+  opacity: .6;
 }
 
 .event__body {
+  grid-column: 4 / 13;
   display: flex;
-  gap: 20px;
+  gap: var(--s-5);
   align-items: flex-start;
+  padding: var(--s-5);
 }
 
 .thumb {
@@ -681,9 +914,9 @@ kbd {
   width: 168px;
   aspect-ratio: 3 / 2;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   overflow: hidden;
-  background: var(--surface);
+  background: var(--surface-2);
 }
 /* Empty slot: a tiny pitch drawing */
 .thumb:not(:has(img))::before {
@@ -705,25 +938,28 @@ kbd {
 }
 .thumb img { width: 100%; height: 100%; object-fit: cover; }
 
-/* Screenshot buttons: open the pop-up */
+/* Screenshot buttons: open the pop-up.
+   The lift uses the separate "translate" and "scale" properties, so it adds up with
+   the 3D tilt that main.js puts on "transform". */
 .thumb--btn {
   display: block;
   padding: 0;
   cursor: zoom-in;
-  transition: transform .3s var(--ease), filter .3s var(--ease);
+  transition: translate .3s var(--ease), scale .3s var(--ease), filter .3s var(--ease);
 }
 /* Desktop hover: after 150ms the card lifts, grows a little and gets a soft shadow.
    (The delay is only on the way in; it settles back straight away.) */
 @media (hover: hover) and (pointer: fine) {
   .thumb--btn:hover {
-    transform: translateY(-4px) scale(1.04);
-    filter: drop-shadow(0 12px 18px rgba(0, 0, 0, .45));
+    translate: 0 -4px;
+    scale: 1.04;
+    filter: var(--lift-shadow);
     transition-delay: .15s;
   }
 }
-/* Dithered dot version (drawn by main.js on a canvas). The real image waits on top,
-   invisible, and fades in on hover, focus or tap. If the canvas fails, this class
-   is never added and the real image simply shows. */
+/* Dithered dot version (drawn by main.js on a canvas, in the theme's two colours).
+   The real image waits on top, invisible, and fades in on hover, focus or tap.
+   If the canvas fails, this class is never added and the real image simply shows. */
 .thumb__dither {
   position: absolute;
   inset: 0;
@@ -739,10 +975,10 @@ kbd {
 
 .event__text { min-width: 0; flex: 1; }
 .event__title {
-  font-size: 21px;
-  font-weight: 700;
-  letter-spacing: -.01em;
-  line-height: 1.3;
+  font-size: clamp(1.25rem, 1rem + .8vw, 1.625rem);
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.15;
 }
 /* The title button looks like a heading, with a small + that turns into - */
 .event__toggle {
@@ -756,6 +992,7 @@ kbd {
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: color .3s var(--ease);
 }
 .event__plus {
   position: relative;
@@ -763,7 +1000,8 @@ kbd {
   width: 18px;
   height: 18px;
   border: 1px solid var(--line-soft);
-  border-radius: 3px;
+  border-radius: 4px;
+  transition: border-color var(--speed) var(--ease);
 }
 .event__plus::before,
 .event__plus::after {
@@ -774,26 +1012,44 @@ kbd {
   top: 8px;
   height: 1px;
   background: var(--accent);
-  transition: transform var(--speed) var(--ease);
+  transition: transform .3s var(--ease);
 }
 .event__plus::after { transform: rotate(90deg); }
 .event__toggle[aria-expanded="true"] .event__plus::after { transform: rotate(0deg); }
 .event__toggle:hover .event__plus { border-color: var(--accent); }
-.event.is-open .event__toggle { color: var(--lime); }
+.event.is-open .event__toggle { color: var(--hl); }
 
-.event__desc { margin-top: 2px; color: var(--muted); }
+.event__desc { margin-top: var(--s-3); color: var(--muted); }
 
-.event__soon,
 .event__link {
+  --roll-color: var(--text);
   display: inline-block;
-  margin-top: 10px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .08em;
-  line-height: 1.6;
+  line-height: 44px;           /* 44px tall tap target; line-height keeps the rollover copies aligned */
 }
-.event__soon { color: var(--muted); opacity: .8; }
-.event__link { --roll-color: var(--text); margin-top: 0; line-height: 44px; }  /* 44px tall tap target; line-height (not padding) keeps the rollover copies aligned */
+
+/* Python project: no link yet, so "In the dressing room" with a door icon */
+.event__soon {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+}
+.event__door {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  margin-top: 2px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.event__soon-title { display: block; font-weight: 650; color: var(--text); }
+.event__soon-note { display: block; font-size: .875rem; color: var(--muted); }
 
 /* Expand in place: rows go from 0fr (closed) to 1fr (open) */
 .event__more {
@@ -804,37 +1060,65 @@ kbd {
 }
 .event__more-inner { overflow: hidden; }
 .event__more p {
-  padding-top: 8px;
+  padding-top: var(--s-2);
   color: var(--text);
-  font-size: 15px;
+  font-size: .875rem;
 }
-.event__k {
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: .08em;
-  color: var(--accent);
-  margin-right: 8px;
-}
+.event__k { margin-right: var(--s-2); color: var(--accent); }
 .event.is-open .event__more { grid-template-rows: 1fr; visibility: visible; }
 
-/* ---------- 14. Lineup ---------- */
+/* First-visit hint under the first card */
+.timeline__hint {
+  grid-column: 4 / 13;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: var(--s-3);
+  transition: opacity .3s var(--ease);
+}
+.timeline__hint.is-gone { opacity: 0; }
+.timeline__chevron {
+  width: 16px;
+  height: 16px;
+  position: relative;
+  top: 1px;                    /* optically centred next to the capitals */
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ---------- 14. Lineup ----------
+   Pitch in columns 1-8, the note card in 8-12 (overlapping the pitch by one column). */
 .lineup {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 48px;
+  grid-template-columns: var(--cols);
+  column-gap: var(--gap);
   align-items: center;
 }
 
 .lineup__pitch {
   position: relative;
-  aspect-ratio: 400 / 420;
-  max-width: 460px;
-  width: 100%;
-  /* TACTICS BOARD: a faint grid of small dots, like a coach's whiteboard */
+  grid-column: 1 / 9;
+  grid-row: 1;
+  aspect-ratio: 520 / 400;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  /* TACTICS BOARD: a faint grid of small dots, like a coach's whiteboard.
+     On desktop main.js swaps this for a canvas whose dots react to the mouse. */
   background:
-    radial-gradient(rgba(159, 176, 200, .16) 1px, transparent 1.3px) 10px 10px / 20px 20px,
+    radial-gradient(var(--line-soft) .75px, transparent 1.25px) 11px 11px / 22px 22px,
     var(--surface);
-  border-radius: 2px;
+}
+.lineup__pitch.has-dotgrid { background: var(--surface); }
+.dotgrid {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
 }
 .lineup__lines {
   position: absolute;
@@ -850,12 +1134,8 @@ kbd {
 }
 .lineup__formation {
   position: absolute;
-  left: 12px;
-  bottom: 10px;
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: .1em;
-  color: var(--muted);
+  left: var(--s-4);
+  bottom: var(--s-3);
 }
 
 .players li {
@@ -866,73 +1146,116 @@ kbd {
 }
 
 .player {
+  --shirt: 40px;
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 14px;
   min-width: 44px;
   min-height: 44px;
   padding: 6px;
   background: none;
   border: 0;
   cursor: pointer;
-  transition: opacity var(--speed) var(--ease);
+  transition: opacity .3s var(--ease);
 }
+/* Football shirt with a number on the chest (inline SVG) */
 .player__shirt {
-  width: 30px;
-  height: 30px;
-  border-radius: 50%;
-  background: var(--surface);
-  border: 1.5px solid var(--accent);
-  transition: transform var(--speed) var(--ease), background-color var(--speed) var(--ease);
+  width: var(--shirt);
+  height: var(--shirt);
+  overflow: visible;
+  transition: transform var(--speed) var(--ease);
+}
+.player__shirt path {
+  fill: var(--surface);
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  transition: stroke var(--speed) var(--ease);
+}
+.player__shirt text {
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--text);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+/* The active marker: a short bar 6px under the (grown) shirt */
+.player::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: calc(6px + var(--shirt) * 1.075 + 6px);
+  width: 16px;
+  height: 2px;
+  margin-left: -8px;
+  background: var(--hl);
+  opacity: 0;
+  transform: scaleX(0);
+  transition: opacity var(--speed) var(--ease), transform var(--speed) var(--ease);
 }
 .player__name {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .06em;
   white-space: nowrap;
   padding: 2px 6px;
-  border-radius: 3px;
-  background: rgba(10, 22, 40, .8);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
   transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
 }
+/* Active player (hover, focus, tap): bigger shirt, highlight outline, bar, name.
+   Clear even without colour, thanks to the size and the bar. */
 .player:hover .player__shirt,
 .player:focus-visible .player__shirt,
-.player.is-active .player__shirt { transform: scale(1.12); background: var(--accent); }
+.player.is-active .player__shirt { transform: scale(1.15); }
+.player:hover .player__shirt path,
+.player:focus-visible .player__shirt path,
+.player.is-active .player__shirt path { stroke: var(--hl); }
+.player:hover::before,
+.player:focus-visible::before,
+.player.is-active::before { opacity: 1; transform: scaleX(1); }
 .player:hover .player__name,
 .player:focus-visible .player__name,
-.player.is-active .player__name { background: var(--bg); color: var(--lime); }
+.player.is-active .player__name { background: var(--bg); color: var(--hl); }
 /* Rubber band (main.js): you can pull a pitch player a little with the mouse */
 .players .player { touch-action: manipulation; }
 /* Stage the focus: while one player is active, the rest dim */
 .lineup.has-active .player:not(.is-active) { opacity: .5; }
 
-.lineup__note {
-  min-height: 3.2em;
-  font-size: 20px;
-  line-height: 1.5;
-  max-width: 22em;
+/* The note card, raised above the pitch */
+.lineup__side {
+  position: relative;
+  z-index: 2;
+  grid-column: 8 / 13;
+  grid-row: 1;
+  align-self: center;
+  padding: var(--s-6);
+  background: var(--surface-2);
 }
+.lineup__note { min-height: 4.5em; }
 
 .bench {
-  margin-top: 40px;
-  padding-top: 20px;
+  margin-top: var(--s-5);
+  padding-top: var(--s-5);
   border-top: 1px solid var(--line-soft);
 }
 .player--bench {
   flex-direction: row;
-  gap: 12px;
-  margin-top: 14px;
+  gap: var(--s-3);
+  margin-top: var(--s-2);
   padding: 6px 6px 6px 0;
+  opacity: .8;
 }
-.player--bench .player__shirt {
-  background: transparent;
-  border-style: dashed;   /* dashed = not on the pitch yet */
-}
+.player--bench::before { left: calc(var(--shirt) / 2); }
+.player--bench .player__shirt path { stroke-dasharray: 3 3; }   /* dashed = not on the pitch yet */
 
-/* Skills marquee: a slow thin row. The track holds two copies and moves by half its width. */
+/* Skills marquee: full width, edge to edge. The track holds two copies and moves by half its width. */
 .marquee {
-  margin-top: 64px;
+  margin-top: var(--s-8);
+  margin-inline: calc(50% - 50vw);
   padding: 14px 0;
   border-top: 1px solid var(--line-soft);
   border-bottom: 1px solid var(--line-soft);
@@ -949,7 +1272,7 @@ kbd {
   gap: 40px;
   padding-right: 40px;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: .875rem;
   letter-spacing: .1em;
   color: var(--muted);
   white-space: nowrap;
@@ -957,99 +1280,147 @@ kbd {
 .marquee__list li::after { content: "·"; margin-left: 40px; color: var(--accent); }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
-/* ---------- 15. Club info (bento grid) ---------- */
+/* ---------- 15. Cards (one look for every card on the site) ---------- */
+.card,
+.event__body,
+.trophy,
+.game,
+.lineup__side {
+  position: relative;
+  background-color: var(--surface);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  box-shadow: var(--edge), var(--shadow);
+}
+.lineup__side { background-color: var(--surface-2); }
+
+/* Club info (bento grid): 3 columns, wide cards span 2 */
 .bento {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 14px;
+  gap: var(--s-4);
 }
 .card {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  gap: 18px;
-  min-height: 140px;
-  padding: 20px;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  gap: var(--s-2);
+  min-height: 180px;
+  padding: var(--s-6);
 }
 .card--wide { grid-column: span 2; }
-.card--full { grid-column: 1 / -1; }
-.card__k {
-  font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: .12em;
-  color: var(--muted);
+.card--full { grid-column: 1 / -1; order: 1; }   /* courses: its own row at the end */
+.card__icon {
+  width: 24px;
+  height: 24px;
+  margin-bottom: var(--s-5);
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 .card__v {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 22px;
-  font-weight: 700;
+  margin-top: auto;
+  font-size: 1.5rem;
+  font-weight: 650;
   letter-spacing: -.01em;
-  line-height: 1.3;
+  line-height: 1.25;
 }
 .status-dot {
   width: 9px;
   height: 9px;
   border-radius: 50%;
-  background: var(--accent);   /* plain cyan, no glow */
+  background: var(--accent);   /* plain accent, no glow */
   flex-shrink: 0;
 }
 
 /* ---------- 16. Trophy cabinet ---------- */
 .trophies {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 20px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--s-4);
 }
 .trophy {
   display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 18px 22px;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  flex-direction: column;
+  gap: var(--s-5);
+  padding: var(--s-6);
 }
+.trophy:only-child { max-width: 360px; }   /* one trophy is not stretched across the page */
 .trophy__icon {
   width: 40px;
-  height: 54px;
-  flex-shrink: 0;
+  height: 53px;
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.6;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
-.trophy__name { font-weight: 700; max-width: 18em; }
+.trophy__name {
+  font-size: clamp(1.25rem, 1rem + .8vw, 1.625rem);
+  font-weight: 650;
+  letter-spacing: -.015em;
+  line-height: 1.15;
+}
 
-/* ---------- 17. Full time (contact) ---------- */
-.section--mesh { padding-bottom: 80px; }
+/* ---------- 17. Full time (contact) ----------
+   Everything centred in 820px. STIPPLED GRADIENT behind it: small dots that fade out
+   from 30% at the top to nothing at the bottom. */
+.section--fulltime::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(var(--accent) .75px, transparent 1.25px);
+  background-size: 10px 10px;
+  -webkit-mask-image: linear-gradient(color-mix(in srgb, var(--mask-solid) 30%, transparent), transparent);
+  mask-image: linear-gradient(color-mix(in srgb, var(--mask-solid) 30%, transparent), transparent);
+}
 /* Fade the mesh out at the top and bottom so it has no hard edges */
 .section--mesh .mesh {
-  -webkit-mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent);
-  mask-image: linear-gradient(transparent, #000 25%, #000 75%, transparent);
+  -webkit-mask-image: linear-gradient(transparent, var(--mask-solid) 25%, var(--mask-solid) 75%, transparent);
+  mask-image: linear-gradient(transparent, var(--mask-solid) 25%, var(--mask-solid) 75%, transparent);
 }
-.fulltime__text {
-  font-size: clamp(19px, 2.4vw, 24px);
-  max-width: 32em;
-  line-height: 1.5;
+.section--fulltime .container {
+  max-width: 820px;
+  text-align: center;
 }
+.section--fulltime .section__head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.section--fulltime .section__title {
+  font-size: clamp(3.5rem, 1.6rem + 8vw, 9rem);
+  letter-spacing: -.045em;
+  line-height: .88;
+  padding-bottom: .14em;
+}
+.fulltime__text { margin-inline: auto; }
+
 .email-row {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: var(--s-3);
+  margin-top: var(--s-4);
+}
+.email-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
+  min-height: 44px;
+  font-family: var(--mono);
+  font-size: clamp(1.5rem, 1rem + 2.5vw, 2.75rem);
+  font-weight: 500;
+  letter-spacing: -.02em;
+  overflow-wrap: anywhere;
 }
-.text-link {
-  border-bottom: 1px solid var(--accent);
-  transition: border-color var(--speed) var(--ease), color var(--speed) var(--ease);
-  word-break: break-word;
-}
-.text-link:hover { color: var(--accent); }
 
 /* Copy email button: two icons on top of each other that crossfade */
 .copy-btn {
@@ -1061,7 +1432,7 @@ kbd {
   padding: 0;
   background: transparent;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   cursor: pointer;
   transition: border-color var(--speed) var(--ease);
 }
@@ -1080,9 +1451,14 @@ kbd {
 .copy-btn__check { opacity: 0; filter: blur(4px); transform: scale(.6); stroke: var(--accent); }
 .copy-btn.is-copied .copy-btn__copy { opacity: 0; filter: blur(4px); transform: scale(.6); }
 .copy-btn.is-copied .copy-btn__check { opacity: 1; filter: blur(0); transform: scale(1); }
+/* "Copied" sits under the row, so it never pushes the centred email aside */
 .copy-btn__done {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  translate: -50% 0;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .08em;
   color: var(--accent);
   opacity: 0;
@@ -1093,9 +1469,10 @@ kbd {
 .fulltime__links {
   display: flex;
   flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 8px 32px;
-  margin-top: 40px;
+  gap: var(--s-2) var(--s-6);
+  margin-top: var(--s-7);
 }
 
 /* ---------- 18. Interaction style C: FILL + ARROWS (contact button) ---------- */
@@ -1107,7 +1484,7 @@ kbd {
   min-height: 48px;
   padding: 14px 22px;
   border: 1px solid var(--accent);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   font-weight: 700;
   overflow: hidden;
   isolation: isolate;
@@ -1157,45 +1534,64 @@ kbd {
   color: var(--text);
   cursor: pointer;
 }
-.arrow-link span[aria-hidden] { display: inline-block; transition: transform var(--speed) var(--ease); color: var(--accent); }
+.arrow-link span[aria-hidden] {
+  display: inline-block;
+  position: relative;
+  top: -1px;                   /* optically centred on the text */
+  transition: transform var(--speed) var(--ease);
+  color: var(--accent);
+}
 .arrow-link:hover span[aria-hidden],
 .arrow-link:focus-visible span[aria-hidden] { transform: translateX(4px); }
 
-/* Python console */
-.console {
+/* ASCII goal + Python console (always dark, like a real terminal) */
+.console-wrap {
   max-width: 560px;
-  margin-top: 56px;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  margin: var(--s-8) auto 0;
+  text-align: left;
+}
+.ascii {
+  width: max-content;
+  max-width: 100%;
+  overflow: hidden;
+  margin: 0 auto var(--s-4);
+  font-family: var(--mono);
+  font-size: 12px;              /* fixed: the drawing must not grow wider than the screen */
+  line-height: 1.2;
+  color: var(--muted);
+  white-space: pre;
+}
+.console {
+  background: var(--console-bg);
+  color: var(--console-text);
+  border: 1px solid var(--console-line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
   overflow: hidden;
 }
 .console__title {
   padding: 10px 16px;
-  border-bottom: 1px solid var(--line-soft);
+  border-bottom: 1px solid var(--console-line);
+  color: var(--console-muted);
 }
 .console__code {
   margin: 0;
   padding: 16px;
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: .875rem;
   line-height: 1.7;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
 .console__line { display: block; }
-.console__prompt { color: var(--accent); }
-.console__out { color: var(--muted); }
+.console__prompt { color: var(--console-prompt); }
+.console__out { color: var(--console-muted); }
 
 /* ---------- 20. Penalty game ---------- */
-.extra__sub { margin-top: -32px; margin-bottom: 32px; color: var(--muted); }
-
 .game {
-  max-width: 560px;
-  padding: 24px;
-  background: var(--surface);
-  border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  max-width: 720px;
+  margin-inline: auto;
+  padding: var(--s-5);
 }
 
 .game__board {
@@ -1204,21 +1600,34 @@ kbd {
   align-items: center;
   gap: 12px;
   font-family: var(--mono);
-  font-size: 13px;
+  font-size: .875rem;
   letter-spacing: .08em;
 }
 .game__score { display: flex; align-items: center; gap: 8px; }
 .game__result {
   min-width: 6ch;
-  text-align: right;
+  padding: 4px 10px;
+  border: 1.5px solid transparent;
+  border-radius: var(--r-sm);
+  text-align: center;
   font-weight: 700;
   color: var(--muted);
 }
 .game__result.is-goal {
-  color: var(--lime);                                  /* lime 3 */
-  text-shadow: 0 0 6px rgba(198, 244, 50, .5);
+  color: var(--hl);                 /* special place 3 */
+  text-shadow: var(--hl-glow);
 }
-.game__result.is-saved { color: var(--accent); }
+/* SAVED: a red card. --red is used nowhere else on the site. */
+.game__result.is-saved {
+  color: var(--red);
+  border-color: var(--red);
+}
+/* The red card flips in (main.js adds .flip on every save) */
+.game__result.flip { animation: card-flip .35s var(--ease); }
+@keyframes card-flip {
+  from { transform: perspective(400px) rotateY(90deg); }
+  to { transform: perspective(400px) rotateY(0deg); }
+}
 
 .goal-wrap { position: relative; margin: 16px 0 8px; }
 .goal {
@@ -1240,8 +1649,18 @@ kbd {
   touch-action: none;
 }
 .ball-handle.is-dragging { cursor: grabbing; }
-.game__hint { margin-bottom: 12px; font-size: 14px; color: var(--muted); }
-.goal__net line { stroke: rgba(159, 176, 200, .18); stroke-width: 1; }
+/* GOAL sparks: 14 short lines that fly out from the ball (main.js makes and removes them) */
+.spark {
+  position: absolute;
+  width: 2px;
+  height: 8px;
+  margin: -4px 0 0 -1px;
+  background: var(--hl);
+  border-radius: 1px;
+  pointer-events: none;
+}
+.game__hint { margin-bottom: 12px; font-size: .875rem; color: var(--muted); }
+.goal__net line { stroke: var(--line-soft); stroke-width: 1; }
 .goal__frame { fill: none; stroke: var(--text); stroke-width: 3; stroke-linejoin: round; }
 .goal__ground { stroke: var(--line-soft); stroke-width: 1; }
 .keeper * { stroke: var(--text); stroke-width: 3; stroke-linecap: round; fill: var(--surface); }
@@ -1258,15 +1677,15 @@ kbd {
   padding: 14px 8px;
   background: transparent;
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .1em;
   cursor: pointer;
   transition: border-color var(--speed) var(--ease), background-color .15s var(--ease);
 }
 .shot:hover { border-color: var(--accent); background: var(--accent-soft); }
-.shot:active { background: rgba(34, 211, 238, .25); }
+.shot:active { background: color-mix(in srgb, var(--accent) 25%, transparent); }
 
 .game__reset {
   min-height: 44px;
@@ -1275,7 +1694,7 @@ kbd {
   background: none;
   border: 0;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .08em;
   color: var(--muted);
   cursor: pointer;
@@ -1289,10 +1708,43 @@ kbd {
   100% { transform: scale(1); }
 }
 
+/* ---------- 20b. Spotlight cards (desktop only) ----------
+   A soft light follows the mouse over each card (::before), and the card's 1px
+   border lights up near the mouse (::after, masked to the border only).
+   main.js sets --mx / --my (the mouse position inside the card). */
+@media (hover: hover) and (pointer: fine) {
+  .card, .event__body, .trophy, .game { isolation: isolate; }
+  .card::before, .event__body::before, .trophy::before, .game::before,
+  .card::after, .event__body::after, .trophy::after, .game::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity var(--speed) var(--ease);
+  }
+  .card::before, .event__body::before, .trophy::before, .game::before {
+    inset: 0;
+    z-index: -1;                 /* above the card's background, under its content */
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--spot) 14%, transparent), transparent 70%);
+  }
+  .card::after, .event__body::after, .trophy::after, .game::after {
+    inset: -1px;
+    padding: 1px;                /* the ring that is left after the mask = the border */
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%),
+      color-mix(in srgb, var(--spot) 45%, transparent), transparent 70%);
+    -webkit-mask: linear-gradient(var(--mask-solid) 0 0) content-box, linear-gradient(var(--mask-solid) 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(var(--mask-solid) 0 0) content-box exclude, linear-gradient(var(--mask-solid) 0 0);
+  }
+  .card:hover::before, .event__body:hover::before, .trophy:hover::before, .game:hover::before,
+  .card:hover::after, .event__body:hover::after, .trophy:hover::after, .game:hover::after { opacity: 1; }
+}
+
 /* ---------- 21. Footer ---------- */
 .footer {
-  margin-top: 120px;
-  padding-top: 28px;
+  padding-top: var(--s-6);
   border-top: 1px solid var(--line-soft);
   overflow: hidden;
 }
@@ -1301,21 +1753,22 @@ kbd {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 8px 24px;
-  font-size: 15px;
+  gap: var(--s-2) var(--s-5);
+  font-size: .9375rem;
 }
-.footer__actions { display: flex; flex-wrap: wrap; gap: 4px 24px; }
-.footer__btn { font-family: var(--mono); font-size: 12px; letter-spacing: .08em; }
+.footer__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-1) var(--s-5); }
+.footer__btn { font-family: var(--mono); font-size: .75rem; letter-spacing: .08em; }
 .footer__copy {
   margin-top: 6px;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .08em;
   color: var(--muted);
 }
 /* Big outline wordmark that fades out towards the bottom edge */
 .wordmark {
-  margin-top: 32px;
+  max-width: none;
+  margin-top: var(--s-6);
   font-family: var(--sans);
   font-weight: 700;
   font-size: clamp(48px, 15vw, 210px);
@@ -1324,9 +1777,9 @@ kbd {
   text-align: center;
   white-space: nowrap;
   color: transparent;
-  -webkit-text-stroke: 1px rgba(34, 211, 238, .55);
-  -webkit-mask-image: linear-gradient(to bottom, #000 20%, transparent 95%);
-  mask-image: linear-gradient(to bottom, #000 20%, transparent 95%);
+  -webkit-text-stroke: 1px color-mix(in srgb, var(--accent) 55%, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, var(--mask-solid) 20%, transparent 95%);
+  mask-image: linear-gradient(to bottom, var(--mask-solid) 20%, transparent 95%);
   user-select: none;
 }
 /* Kinetic type: main.js splits the word into letters that move a little */
@@ -1345,14 +1798,14 @@ kbd {
   padding: 0 14px;
   background: var(--surface);
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .08em;
   opacity: 0;
   visibility: hidden;          /* hidden = can't be tabbed to */
   transform: translateY(8px);
-  transition: opacity var(--speed) var(--ease), transform var(--speed) var(--ease), visibility var(--speed), border-color var(--speed) var(--ease);
+  transition: opacity .3s var(--ease), transform .3s var(--ease), visibility .3s, border-color var(--speed) var(--ease);
 }
 .backtop.is-visible { opacity: 1; visibility: visible; transform: none; }
 .backtop:hover { border-color: var(--accent); }
@@ -1365,9 +1818,9 @@ kbd {
   padding: 10px 14px;
   background: var(--surface);
   border: 1px solid var(--accent);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: .75rem;
   letter-spacing: .08em;
   opacity: 0;
   pointer-events: none;
@@ -1378,31 +1831,45 @@ kbd {
 
 .dialog {
   width: min(420px, calc(100% - 40px));
-  padding: 24px;
+  padding: var(--s-5);
   background: var(--surface);
   color: var(--text);
   border: 1px solid var(--line-soft);
-  border-radius: 6px;
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow);
 }
-.dialog::backdrop { background: rgba(5, 12, 24, .7); }
-.dialog__title { font-size: 20px; margin-bottom: 16px; }
+.dialog::backdrop { background: var(--backdrop); }
+.dialog__title { font-size: 1.25rem; margin-bottom: var(--s-4); padding-right: 48px; }
 .keys { display: grid; gap: 10px; }
 .keys li { display: flex; align-items: center; gap: 12px; }
 .keys kbd { min-width: 28px; text-align: center; }
+/* Close: a 44px X in the top-right corner */
 .dialog__close {
-  display: block;
-  min-height: 44px;
-  margin-top: 16px;
-  padding: 0 18px;
+  position: absolute;
+  top: var(--s-3);
+  right: var(--s-3);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
   background: transparent;
-  border: 1px solid var(--accent);
-  border-radius: var(--radius);
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: .08em;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
   cursor: pointer;
+  transition: border-color var(--speed) var(--ease);
 }
-.dialog__close:hover { background: var(--accent-soft); }
+.dialog__close:hover,
+.lightbox__close:hover { border-color: var(--accent); }
+.dialog__close svg,
+.lightbox__close svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
 
 /* ---------- 23. Custom cursor (desktop only, shown by main.js) ---------- */
 .cursor {
@@ -1424,7 +1891,7 @@ kbd {
   transition: transform .25s var(--ease), background-color .25s var(--ease), opacity .2s var(--ease), border-color .25s var(--ease);
 }
 .cursor.is-visible .cursor__ring { opacity: 1; }
-.cursor.is-link .cursor__ring { transform: scale(1.45); background: rgba(34, 211, 238, .12); }
+.cursor.is-link .cursor__ring { transform: scale(1.45); background: var(--accent-soft); }
 .cursor__ball {
   display: block;
   width: 100%;
@@ -1445,50 +1912,19 @@ kbd {
   font-weight: 700;
   letter-spacing: .12em;
   white-space: nowrap;
-  color: var(--lime);
+  color: var(--hl);
   opacity: 0;
   transform: translateY(4px);
   transition: opacity .2s var(--ease), transform .2s var(--ease);
 }
 .cursor.has-label .cursor__label { opacity: 1; transform: none; }
-.cursor.has-label .cursor__ring { transform: scale(1.45); background: rgba(34, 211, 238, .12); }
+.cursor.has-label .cursor__ring { transform: scale(1.45); background: var(--accent-soft); }
 /* Over the penalty corners: the ring becomes a tiny football */
 .cursor.is-ball .cursor__ring { border-color: transparent; transform: scale(1.1); background: none; }
 .cursor.is-ball .cursor__ball { opacity: 1; }
 
-/* ---------- 23b. Sound switch (nav) ----------
-   Two speaker icons on top of each other that crossfade, like the copy button. */
-.sound {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex-shrink: 0;
-  padding: 0;
-  background: transparent;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
-  cursor: pointer;
-}
-.sound:hover { border-color: var(--accent); }
-.sound__icon {
-  position: absolute;
-  width: 18px;
-  height: 18px;
-  fill: none;
-  stroke: var(--muted);
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transition: opacity .25s var(--ease), filter .25s var(--ease);
-}
-.sound__on { opacity: 0; filter: blur(3px); stroke: var(--accent); }
-.sound[aria-checked="true"] .sound__on { opacity: 1; filter: blur(0); }
-.sound[aria-checked="true"] .sound__off { opacity: 0; filter: blur(3px); }
-
-/* ---------- 23c. Screenshot pop-up (lightbox) ----------
-   A full-screen <dialog>. Its own backdrop div (navy, 85%) catches clicks to close. */
+/* ---------- 23b. Screenshot pop-up (lightbox) ----------
+   A full-screen <dialog>. Its own backdrop div catches clicks to close. */
 .lightbox {
   position: fixed;
   inset: 0;
@@ -1508,7 +1944,7 @@ kbd {
 .lightbox__backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(10, 22, 40, .85);
+  background: var(--backdrop);
   cursor: zoom-out;
 }
 .lightbox__figure {
@@ -1520,7 +1956,7 @@ kbd {
 .lightbox__img {
   width: 100%;
   height: auto;
-  border-radius: var(--radius);
+  border-radius: var(--r-lg);
   border: 1px solid var(--line-soft);
   background: var(--surface);
   will-change: transform;
@@ -1532,13 +1968,17 @@ kbd {
   align-items: center;
   gap: 4px 20px;
   margin-top: 12px;
+  padding: 4px 16px;
+  background: var(--surface-2);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
   pointer-events: auto;
 }
-.lightbox__name { font-size: 20px; font-weight: 700; }
+.lightbox__name { font-size: 1.25rem; font-weight: 700; }
 .lightbox__link {
   --roll-color: var(--text);
   font-family: var(--mono);
-  font-size: 14px;
+  font-size: .875rem;
   letter-spacing: .08em;
   line-height: 44px;
 }
@@ -1553,17 +1993,18 @@ kbd {
   padding: 0;
   background: var(--surface);
   border: 1px solid var(--line-soft);
-  border-radius: var(--radius);
+  border-radius: var(--r-sm);
   cursor: pointer;
 }
-.lightbox__close:hover { border-color: var(--accent); }
-.lightbox__close svg {
-  width: 20px;
-  height: 20px;
-  fill: none;
-  stroke: var(--text);
-  stroke-width: 1.8;
-  stroke-linecap: round;
+
+/* ---------- 23c. Theme switch animation (View Transitions) ----------
+   The browser takes a picture of the old page and the new page. main.js grows a
+   circle from the switch that was clicked, showing the new theme inside it.
+   These lines stop the browser's own crossfade so only the circle is seen. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
 }
 
 /* ---------- 23d. Tap feedback ----------
@@ -1574,56 +2015,71 @@ button:active,
   transition: transform .1s ease-out;
 }
 
-/* ---------- 24. Mobile (phones and small tablets) ---------- */
+/* ---------- 24. Tablets and phones (under 820px: one column, in source order) ---------- */
 @media (max-width: 820px) {
-  .hero__inner {
-    grid-template-columns: 1fr;
-    gap: 40px;
-    padding-top: 40px;
-  }
   .hero { min-height: 0; }
-  .lineup { grid-template-columns: 1fr; gap: 32px; }
-  .lineup__pitch { margin: 0 auto; }
-  .section { padding-top: 96px; }
+  .hero__inner { row-gap: var(--s-6); padding-top: var(--s-6); }
+  .hero__text,
+  .hero__pitch { grid-column: 1 / -1; grid-row: auto; }
+  .hero__name { white-space: normal; }
+  .pitch-stage { -webkit-mask-image: none; mask-image: none; }
+  .hero__pitch .switch { align-self: flex-start; }
+
+  .section__title,
+  .section__sub { grid-column: 1 / -1; }
+
+  /* Timeline: the minute sits above its card, the rail on the left */
+  .timeline { padding-left: 32px; }
+  .timeline__rail { left: 7px; }
+  .event,
+  .timeline__hint { grid-column: 1 / -1; }
+  .event > * { grid-column: 1 / -1; }
+  .event__minute {
+    padding: 0 0 var(--s-2);
+    text-align: left;
+    font-size: 1.5rem;
+  }
+
+  .lineup__pitch,
+  .lineup__side { grid-column: 1 / -1; grid-row: auto; }
+  .lineup__side { margin-top: var(--s-5); }
+
   .bento { grid-template-columns: 1fr 1fr; }
 }
 
 @media (max-width: 560px) {
-  .container { padding-left: 20px; padding-right: 20px; }
-  .nav__inner { gap: 10px; }
-  .nav__links { gap: 14px; font-size: 11px; letter-spacing: .04em; }
-  .nav__links a { line-height: 44px; min-width: 44px; }   /* bigger tap target (line-height keeps the rollover aligned) */
-  .nav__extra { display: none; }       /* GitHub/Instagram stay in Full time; keeps the nav short */
-  .lang { padding: 0 8px; }
-  .timeline { padding-left: 32px; }
-  .event::before { left: -29px; width: 7px; }
-  .event__body { gap: 14px; }
-  .thumb { width: 88px; }
-  .game { padding: 16px; }
+  :root { --gap: 16px; }
+  .container { padding-inline: 20px; }
+
+  /* Nav: logo, MATCH, LINEUP, theme, EN/SQ, sound. Everything at least 44x44. */
+  .nav__inner { gap: 6px; padding-inline: 12px; flex-wrap: wrap; height: auto; min-height: 64px; }   /* very large text: wraps instead of overflowing */
+  .nav__links { gap: 6px; letter-spacing: .04em; }
+  .nav__extra, .nav__email { display: none; }   /* GitHub, Instagram and email stay in Full time */
+  .theme-btn { order: 1; }
+  .lang { order: 2; padding: 0 6px; }
+  .sound { order: 3; }
+
+  .event__body { flex-direction: column; gap: var(--s-4); padding: var(--s-4); }
+  .thumb { width: 100%; max-width: 280px; }
+  .game { padding: var(--s-4); }
   .game__board { flex-wrap: wrap; }
-  .player__name { font-size: 11px; }
   .bento { grid-template-columns: 1fr; }
   .card--wide { grid-column: auto; }
   .card { min-height: 0; }
+  .player { --shirt: 34px; }
   .backtop { right: 12px; bottom: 12px; }
 
-  /* No text under 14px on phones: all the small mono labels go up to 14px,
-     with less letter spacing so they still fit. */
-  .label, .scoreboard, .nav__links, .lang, .led__label, .event__minute, .event__soon,
-  .event__link, .event__k, .lineup__formation, .player__name, .card__k, .switch, .cta,
-  .shot, .game__reset, .game__board, .footer__btn, .footer__copy, .backtop, .toast, kbd,
-  .copy-btn__done, .dialog__close, .interview dt, .marquee__list, .nav__badge, .event__more p {
+  /* No text under 14px on phones, except the 12px mono labels (.label) */
+  .lang, .event__link, .player__name, .switch, .cta,
+  .shot, .game__reset, .footer__btn, .footer__copy, .backtop, .toast, kbd,
+  .copy-btn__done, .interview dt, .marquee__list, .nav__badge, .event__more p {
     font-size: 14px;
     letter-spacing: .02em;
   }
-  .nav__inner { gap: 8px; }
-  .nav .container, .nav__inner { padding-left: 14px; padding-right: 14px; }
-  .nav__links { gap: 12px; }
-  .nav__email { display: none; }       /* the email is in the hero button and Full time */
   .shot { padding: 14px 4px; }
 }
 
-/* ---------- 25. Reduced motion: nothing moves ---------- */
+/* ---------- 25. Reduced motion: nothing moves, and the page still looks finished ---------- */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
@@ -1634,9 +2090,11 @@ button:active,
   .cta::before, .cta::after,
   .cta__corners::before, .cta__corners::after,
   .cta__arrow, .arrow-link span, .player__shirt,
-  .backtop, .roll::before, .roll::after,
-  .thumb--btn:hover { transform: none !important; }
-  .thumb--btn:hover { filter: none; }
+  .backtop, .roll::before, .roll::after { transform: none !important; }
+  .thumb--btn:hover { translate: none; scale: none; filter: none; }
+  /* No spotlight that follows the mouse */
+  .card::before, .event__body::before, .trophy::before, .game::before,
+  .card::after, .event__body::after, .trophy::after, .game::after { display: none; }
   /* Marquee: a plain static list instead */
   .marquee__track { width: auto; }
   .marquee__list { flex-wrap: wrap; white-space: normal; gap: 8px 40px; }

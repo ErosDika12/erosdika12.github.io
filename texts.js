@@ -22,6 +22,10 @@ const TEXTS = {
     "nav.email": "EMAIL",
     "lang.aria": "EN / SQ, switch language to Albanian",
     "sound.aria": "Sound",
+    // Day / night switch. theme.aria = the nav icon button; theme.heroAria = the Floodlights switch
+    // (it starts with the visible word, so voice control users can say what they see)
+    "theme.aria": "Night match",
+    "theme.heroAria": "Floodlights, night match",
 
     "hero.place": "PRISHTINA, KOSOVO",
     "hero.kickoff": "KICKOFF OCT 2024",
@@ -48,8 +52,10 @@ const TEXTS = {
 
     "match.label": "MATCH",
     "match.title": "The match so far",
+    "match.hint": "Click a card to see more",
     "ev.visit": "Visit site →",
     "ev.soon": "Link coming soon",
+    "ev.dressing": "In the dressing room",
     "ev.tools": "Tools",
     "ev.ss.desc": "Website · in progress",
     "ev.ss.aria": "Visit the Seven Summits website",
@@ -143,6 +149,7 @@ const TEXTS = {
     "keys.e": "Copy my email",
     "keys.p": "Jump to the penalty game",
     "keys.s": "Sound on/off",
+    "keys.t": "Day or night match",
     "keys.help": "Show this list",
     "keys.toggle": "Shortcuts on",
     "keys.toggleOff": "Shortcuts off",
@@ -173,6 +180,8 @@ const TEXTS = {
     "nav.email": "EMAIL",
     "lang.aria": "EN / SQ, ndërro gjuhën në anglisht",
     "sound.aria": "Zëri",
+    "theme.aria": "Ndeshje nate",
+    "theme.heroAria": "Reflektorët, ndeshje nate",
 
     "hero.place": "PRISHTINË, KOSOVË",
     "hero.kickoff": "FILLIMI TET 2024",
@@ -195,8 +204,10 @@ const TEXTS = {
 
     "match.label": "NDESHJA",
     "match.title": "Ndeshja deri tani",
+    "match.hint": "Kliko një kartë për të parë më shumë",
     "ev.visit": "Shiko faqen →",
     "ev.soon": "Linku vjen së shpejti",
+    "ev.dressing": "Në dhomën e zhveshjes",
     "ev.tools": "Mjetet",
     "ev.ss.desc": "Faqe interneti · në punë",
     "ev.ss.aria": "Shiko faqen e Seven Summits",
@@ -289,6 +300,7 @@ const TEXTS = {
     "keys.e": "Kopjo emailin tim",
     "keys.p": "Shko te penalltitë",
     "keys.s": "Zëri ndez/fik",
+    "keys.t": "Ndeshje dite ose nate",
     "keys.help": "Shfaq këtë listë",
     "keys.toggle": "Shkurtoret aktive",
     "keys.toggleOff": "Shkurtoret joaktive",

@@ -7,7 +7,7 @@
    5. Toast, copy email, share
    6. Lineup notes
    7. Timeline: open a card
-   8. Floodlights switch
+   8. Theme: day match / night match
    9. Keyboard shortcuts
    10. Penalty shootout
    11. Sounds (off by default)
@@ -16,6 +16,7 @@
    14. Rubber band lineup + kinetic wordmark
    15. Animations (GSAP)
    16. Cursor and spotlight (desktop only)
+   17. Signature effects: spotlight cards, tilt, magnet, dot grid
    ========================================================= */
 
 /* ---------- 1. Settings ---------- */
@@ -120,10 +121,19 @@ langToggle.addEventListener('click', () => {
   // Little blur crossfade on the switch itself
   langToggle.classList.add('is-switching');
   setTimeout(() => {
-    applyLanguage();
+    keepScroll(applyLanguage);
     langToggle.classList.remove('is-switching');
   }, reduceMotion ? 0 : 150);
 });
+
+
+// Runs a change and puts the page back exactly where it was (texts or colours that
+// change size must never make the page jump)
+function keepScroll(change) {
+  const y = window.scrollY;
+  change();
+  if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' });
+}
 
 
 /* ---------- 3. Match timer ---------- */
@@ -323,6 +333,18 @@ players.forEach((player) => {
 const timeline = document.querySelector('.timeline');
 const toggles = document.querySelectorAll('.event__toggle');
 
+// "Click a card to see more": shown until the first card is opened, then gone for good
+const hint = document.querySelector('.timeline__hint');
+const HINT_KEY = 'matchday-hint-seen';
+if (localStorage.getItem(HINT_KEY)) hint.hidden = true;
+
+function hideHint() {
+  if (hint.hidden || hint.classList.contains('is-gone')) return;
+  localStorage.setItem(HINT_KEY, 'yes');
+  hint.classList.add('is-gone');                       // CSS fades it out in 0.3s
+  setTimeout(() => { hint.hidden = true; }, reduceMotion ? 0 : 300);
+}
+
 toggles.forEach((toggle) => {
   toggle.addEventListener('click', () => {
     const opening = toggle.getAttribute('aria-expanded') !== 'true';
@@ -335,32 +357,109 @@ toggles.forEach((toggle) => {
     if (opening) {
       toggle.setAttribute('aria-expanded', 'true');
       toggle.closest('.event').classList.add('is-open');
+      hideHint();
     }
     timeline.classList.toggle('has-open', opening);
   });
 });
 
 
-/* ---------- 8. Floodlights switch ---------- */
+/* ---------- 8. Theme: day match / night match ---------- */
+// The little script at the top of index.html already picked the theme before the page
+// was drawn (saved choice, or the device's dark/light setting). Two switches do the
+// same job and stay in sync: Floodlights in the hero (on = night) and the nav icon.
 
+const THEME_KEY = 'matchday-theme';
+const root = document.documentElement;
 const floodSwitch = document.getElementById('floodlights');
+const navThemeBtn = document.getElementById('theme-nav');
+const themeSwitches = [floodSwitch, navThemeBtn];
 const heroPitch = document.querySelector('.hero__pitch');
+const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+let dotGrid = null;   // the lineup's dot canvas (section 17), redrawn when the theme changes
 
-// Turns the floodlights on or off, and remembers it for the next visit
-function setFloodlights(on) {
-  floodSwitch.setAttribute('aria-checked', String(on));
-  heroPitch.classList.toggle('floodlights-on', on);   // CSS fades the beams in 0.4s
-  localStorage.setItem('floodlights', on ? 'on' : 'off');
+const isNight = () => root.dataset.theme === 'night';
+
+// Reads a colour from styles.css for the current theme, e.g. cssColor('--bg')
+function cssColor(name) {
+  return getComputedStyle(root).getPropertyValue(name).trim();
 }
 
-floodSwitch.addEventListener('click', () => {
-  setFloodlights(floodSwitch.getAttribute('aria-checked') !== 'true');
+// Floodlight beams over the hero pitch (night only). CSS fades them in 0.4s.
+function setBeams(on) {
+  heroPitch.classList.toggle('beams-on', on);
+}
+
+// Puts the theme on the page, without any animation
+function applyTheme(theme) {
+  root.dataset.theme = theme;
+  themeSwitches.forEach((sw) => sw.setAttribute('aria-checked', String(theme === 'night')));
+  themeColorMeta.setAttribute('content', cssColor('--bg'));   // the browser bar colour
+  redrawDithers();                     // the screenshot dots use the theme's two colours
+  if (dotGrid) dotGrid.refresh();
+}
+
+// Switches theme. `from` = the button that was used: the new theme grows out of it as a circle.
+function toggleTheme(from) {
+  const next = isNight() ? 'day' : 'night';
+  localStorage.setItem(THEME_KEY, next);
   playSound('click');
-});
+  const y = window.scrollY;            // switching must never move the page
+  const restoreScroll = () => { if (window.scrollY !== y) window.scrollTo({ top: y, behavior: 'instant' }); };
+
+  // Reduced motion: change at once, no circle
+  if (reduceMotion) {
+    applyTheme(next);
+    setBeams(next === 'night');
+    return restoreScroll();
+  }
+
+  // Older browsers (no View Transitions): a 0.3s colour crossfade on html and body
+  if (!document.startViewTransition) {
+    root.classList.add('theme-fade');
+    applyTheme(next);
+    setBeams(next === 'night');
+    setTimeout(() => root.classList.remove('theme-fade'), 300);
+    return restoreScroll();
+  }
+
+  // The circle: its centre is the middle of the button, and it grows until it reaches
+  // the screen corner that is furthest away (Pythagoras: the distance to that corner).
+  const box = from.getBoundingClientRect();
+  const x = box.left + box.width / 2;
+  const cy = box.top + box.height / 2;
+  const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(cy, window.innerHeight - cy));
+
+  // The browser takes a picture of the old page, runs the change, then shows the new page
+  // through ::view-transition-new(root), which we cut to a growing circle (clip-path).
+  const transition = document.startViewTransition(() => {
+    applyTheme(next);
+    if (next === 'day') setBeams(false);   // to day: the beams fade out
+  });
+  transition.ready.then(() => {
+    root.animate(
+      { clipPath: [`circle(0px at ${x}px ${cy}px)`, `circle(${radius}px at ${x}px ${cy}px)`] },
+      { duration: 500, easing: 'cubic-bezier(.22, 1, .36, 1)', pseudoElement: '::view-transition-new(root)' }
+    );
+  });
+  transition.finished.then(() => {
+    if (next === 'night') setBeams(true);  // to night: the beams fade in after the circle
+    restoreScroll();
+  });
+}
+
+themeSwitches.forEach((sw) => sw.addEventListener('click', () => toggleTheme(sw)));
+
+// First load: switches and beams match the theme the head script picked
+function initTheme() {
+  themeSwitches.forEach((sw) => sw.setAttribute('aria-checked', String(isNight())));
+  themeColorMeta.setAttribute('content', cssColor('--bg'));
+  setBeams(isNight());
+}
 
 
 /* ---------- 9. Keyboard shortcuts ---------- */
-// G GitHub · I Instagram · L LinkedIn · E copy email · P penalty game · S sound · ? this list
+// G GitHub · I Instagram · L LinkedIn · E copy email · P penalty game · S sound · T theme · ? this list
 // They can be switched off in the ? popup (accessibility rule WCAG 2.1.4).
 
 const dialog = document.getElementById('shortcuts');
@@ -396,6 +495,7 @@ const SHORTCUTS = {
     document.querySelector('.shot').focus({ preventScroll: true });
   },
   s: () => toggleSound(),
+  t: () => toggleTheme(navThemeBtn),   // the circle grows from the nav switch
   '?': () => { if (!dialog.open) dialog.showModal(); }
 };
 
@@ -480,6 +580,42 @@ function showResult(key) {
   resultEl.classList.toggle('is-saved', key === 'game.saved');
 }
 
+// GOAL: 14 short lines burst out of the ball and fade (0.5s), then are removed.
+// Each line is turned to a random angle, then moved "up" along that angle.
+function burstSparks() {
+  if (reduceMotion || !Element.prototype.animate) return;
+  const wrap = ball.closest('.goal-wrap');
+  const box = wrap.getBoundingClientRect();
+  const spot = ball.getBoundingClientRect();
+  const x = spot.left + spot.width / 2 - box.left;
+  const y = spot.top + spot.height / 2 - box.top;
+  for (let i = 0; i < 14; i += 1) {
+    const spark = document.createElement('span');
+    spark.className = 'spark';
+    spark.setAttribute('aria-hidden', 'true');
+    spark.style.left = `${x}px`;
+    spark.style.top = `${y}px`;
+    wrap.append(spark);
+    const angle = Math.random() * 360;
+    const distance = 40 + Math.random() * 40;   // 40 to 80px
+    spark.animate(
+      [
+        { transform: `rotate(${angle}deg) translateY(0)`, opacity: 1 },
+        { transform: `rotate(${angle}deg) translateY(-${distance}px)`, opacity: 0 }
+      ],
+      { duration: 500, easing: 'cubic-bezier(.22, 1, .36, 1)' }
+    ).onfinish = () => spark.remove();
+  }
+}
+
+// SAVED: the red card flips in (restarted on every save, like pulse())
+function flipIn(el) {
+  if (reduceMotion) return;
+  el.classList.remove('flip');
+  void el.offsetWidth;
+  el.classList.add('flip');
+}
+
 // corner = 'left', 'centre' or 'right'.
 // flung = true when the ball was dragged and flicked: it flies from where it was let go.
 function shoot(corner, flung = false) {
@@ -502,10 +638,12 @@ function shoot(corner, flung = false) {
       score.you += 1;
       showResult('game.goal');
       pulse(resultEl);
+      burstSparks();
       playSound('cheer');
     } else {
       score.keeper += 1;
       showResult('game.saved');
+      flipIn(resultEl);
       playSound('thud');
     }
     scoreYouEl.textContent = score.you;
@@ -637,12 +775,14 @@ function playSound(name) {
 
 /* ---------- 12. Screenshots: dithered dots + pop-up ---------- */
 
-// a) Dithering: the photo is redrawn as LED dots, lit (cyan) or off (navy).
+// a) Dithering: the photo is redrawn as LED dots in the theme's two colours
+//    (day: dark dots on sand, night: cyan dots on navy).
 //    "Ordered dithering" compares each dot's brightness with a number from this
 //    4x4 Bayer grid. The grid spreads the lit dots evenly, so a 40% grey area
 //    gets about 40% lit dots in a neat pattern.
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const ditherCache = new Map();   // image address -> finished canvas (worked out once)
+const ditherCache = new Map();   // "theme:image address" -> finished canvas (worked out once per theme)
+const ditherKey = (img) => `${root.dataset.theme}:${img.src}`;
 
 function ditherImage(img) {
   const W = 336, H = 224, CELL = 4;          // 84 x 56 dots, one every 4 canvas pixels
@@ -660,9 +800,9 @@ function ditherImage(img) {
   out.width = W;
   out.height = H;
   const ctx = out.getContext('2d');
-  ctx.fillStyle = '#0a1628';
+  ctx.fillStyle = cssColor('--surface');   // dots that are off
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#22d3ee';
+  ctx.fillStyle = cssColor('--accent');    // dots that are lit
   for (let y = 0; y < rows; y += 1) {
     for (let x = 0; x < cols; x += 1) {
       const i = (y * cols + x) * 4;
@@ -676,7 +816,7 @@ function ditherImage(img) {
       }
     }
   }
-  ditherCache.set(img.src, out);
+  ditherCache.set(ditherKey(img), out);
   return out;
 }
 
@@ -692,15 +832,22 @@ function copyCanvas(source) {
 function addDither(button) {
   const img = button.querySelector('img');
   try {
-    const cached = ditherCache.get(img.src);
+    const cached = ditherCache.get(ditherKey(img));
     const canvas = copyCanvas(cached || ditherImage(img));
     canvas.className = 'thumb__dither';
     canvas.setAttribute('aria-hidden', 'true');
-    button.insertBefore(canvas, img);
+    const old = button.querySelector('.thumb__dither');
+    if (old) old.replaceWith(canvas);       // theme changed: swap in the new colours
+    else button.insertBefore(canvas, img);
     button.classList.add('is-dithered');   // CSS hides the real image until hover/focus/tap
   } catch {
     // Canvas didn't work: the real image just stays visible
   }
+}
+
+// Theme changed: redraw the screenshots that already have dots
+function redrawDithers() {
+  document.querySelectorAll('.thumb.is-dithered').forEach(addDither);
 }
 
 // b) The pop-up (lightbox)
@@ -713,6 +860,7 @@ const lbCaption = lightbox.querySelector('.lightbox__caption');
 const lbClose = lightbox.querySelector('.lightbox__close');
 let lbButton = null;     // the screenshot button that opened it (focus goes back here)
 let lbClosing = false;
+let lbScrollY = 0;       // where the page was, so closing puts it back exactly
 
 const animateLightbox = () => window.gsap && !reduceMotion;
 
@@ -731,6 +879,8 @@ function flipFrom(rect) {
 
 function openLightbox(button) {
   lbButton = button;
+  lbScrollY = window.scrollY;
+  if (window.gsap) gsap.set(button, { rotationX: 0, rotationY: 0 });   // measure it flat, not tilted
   const thumbImg = button.querySelector('img');
   lbImg.src = thumbImg.currentSrc || thumbImg.src;   // small image straight away...
   lbImg.alt = thumbImg.alt;
@@ -759,6 +909,7 @@ function closeLightbox() {
   const finish = () => {
     lightbox.close();
     document.documentElement.classList.remove('is-locked');
+    window.scrollTo({ top: lbScrollY, behavior: 'instant' });
     if (window.gsap) gsap.set([lbImg, lbBackdrop, lbCaption, lbClose], { clearProps: 'all' });
     lbButton.focus({ preventScroll: true });
     lbClosing = false;
@@ -943,8 +1094,12 @@ if (!reduceMotion) {
 applyLanguage();
 setShortcuts(shortcutsOn);
 setSound(soundOn);
-setFloodlights(localStorage.getItem('floodlights') === 'on');
+initTheme();
 setUpScreenshots();
+if (finePointer && !reduceMotion) {
+  setUpSpotlightCards();
+  whenIdle(() => { dotGrid = setUpDotGrid(); });
+}
 setInterval(updateMatchTime, 1000);
 requestAnimationFrame(onScroll);   // next frame: the browser lays out the page first, so this read is free
 
@@ -1092,7 +1247,11 @@ function setUpScrollEffects() {
 function startGsapEffects() {
   drawPitch();
   setUpRubberBand();
-  if (finePointer) setUpCursorAndSpotlight();
+  if (finePointer) {
+    setUpCursorAndSpotlight();
+    setUpTilt();
+    setUpMagnet();
+  }
 
   // The scroll animations (ScrollTrigger) are only needed once the visitor scrolls,
   // so we download and set them up on the first scroll. That keeps the page's
@@ -1169,4 +1328,202 @@ function setUpCursorAndSpotlight() {
     heroPitch.classList.add('is-lit');
   });
   heroPitch.addEventListener('mouseleave', () => heroPitch.classList.remove('is-lit'));
+}
+
+
+/* ---------- 17. Signature effects (desktop with a mouse, motion allowed) ---------- */
+
+// a) Spotlight cards: CSS draws a soft light at --mx / --my; here we tell it where the
+//    mouse is inside the card (in pixels from the card's top-left corner).
+function setUpSpotlightCards() {
+  document.querySelectorAll('.card, .event__body, .trophy, .game').forEach((card) => {
+    card.addEventListener('pointermove', (event) => {
+      const box = card.getBoundingClientRect();
+      card.style.setProperty('--mx', `${event.clientX - box.left}px`);
+      card.style.setProperty('--my', `${event.clientY - box.top}px`);
+    });
+  });
+}
+
+// quickTo makes a tiny function that glides one property to a new value. When we want
+// a different return movement (slower, or springy), we stop those with gsap.to(...overwrite)
+// and make fresh ones the next time they're needed. This helper does that.
+function makeGlider(targets, props, duration) {
+  let gliders = null;
+  return {
+    move(values) {
+      if (!gliders) gliders = props.map((p, i) => gsap.quickTo(targets[i % targets.length], p, { duration, ease: 'power3.out' }));
+      values.forEach((v, i) => gliders[i](v));
+    },
+    release(tweenProps) {
+      gliders = null;
+      gsap.to(targets, { ...tweenProps, overwrite: true });
+    }
+  };
+}
+
+// b) Tilted screenshots: they lean towards the mouse in 3D, max 6 degrees.
+//    The lift on hover (CSS translate + scale) still adds on top of this.
+function setUpTilt() {
+  document.querySelectorAll('.thumb--btn').forEach((thumb) => {
+    gsap.set(thumb, { transformPerspective: 800 });
+    const tilt = makeGlider([thumb], ['rotationX', 'rotationY'], 0.3);
+    thumb.addEventListener('pointermove', (event) => {
+      if (event.pointerType !== 'mouse' || lightbox.open) return;
+      const box = thumb.getBoundingClientRect();
+      const px = (event.clientX - box.left) / box.width - 0.5;   // -0.5 (left edge) to 0.5 (right edge)
+      const py = (event.clientY - box.top) / box.height - 0.5;   // -0.5 (top) to 0.5 (bottom)
+      tilt.move([-py * 12, px * 12]);                              // 0.5 x 12 = 6 degrees at the edges
+    });
+    thumb.addEventListener('pointerleave', () => {
+      tilt.release({ rotationX: 0, rotationY: 0, duration: 0.4, ease: 'power3.out' });
+    });
+  });
+}
+
+// c) Magnetic CTA: within 80px, the button is pulled 25% of the way towards the mouse
+//    (max 8px). Its text moves 50% further, which makes it look deeper.
+function setUpMagnet() {
+  const cta = document.querySelector('.cta');
+  const inner = cta.querySelector('.cta__inner');
+  const magnet = makeGlider([cta, cta, inner, inner], ['x', 'y', 'x', 'y'], 0.3);
+  let pulled = false;
+
+  window.addEventListener('mousemove', (event) => {
+    // The button's box without our own pull, so the target doesn't run away from itself
+    const box = cta.getBoundingClientRect();
+    const left = box.left - gsap.getProperty(cta, 'x');
+    const top = box.top - gsap.getProperty(cta, 'y');
+    // Distance from the mouse to the nearest edge of the button (0 when it's over it)
+    const gapX = Math.max(left - event.clientX, 0, event.clientX - (left + box.width));
+    const gapY = Math.max(top - event.clientY, 0, event.clientY - (top + box.height));
+
+    if (Math.hypot(gapX, gapY) > 80) {
+      if (pulled) {
+        pulled = false;
+        magnet.release({ x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1, 0.5)' });
+      }
+      return;
+    }
+    pulled = true;
+    let dx = (event.clientX - (left + box.width / 2)) * 0.25;
+    let dy = (event.clientY - (top + box.height / 2)) * 0.25;
+    const length = Math.hypot(dx, dy);
+    if (length > 8) { dx *= 8 / length; dy *= 8 / length; }   // never more than 8px
+    magnet.move([dx, dy, dx * 0.5, dy * 0.5]);
+  }, { passive: true });
+}
+
+// d) Interactive dot grid behind the lineup pitch (a canvas). Dots near the mouse
+//    light up (up to the accent colour at 60%) and are pushed away (up to 6px), then
+//    ease back 10% of the way each frame. The loop only runs while something moves
+//    and the pitch is on screen.
+function setUpDotGrid() {
+  const pitch = document.querySelector('.lineup__pitch');
+  const canvas = document.createElement('canvas');
+  canvas.className = 'dotgrid';
+  canvas.setAttribute('aria-hidden', 'true');
+  pitch.prepend(canvas);
+  pitch.classList.add('has-dotgrid');   // CSS drops its own dots
+  const ctx = canvas.getContext('2d');
+
+  const GAP = 22, RADIUS = 0.75, REACH = 120, PUSH = 6, EASE = 0.1;
+  let dots = [];
+  let width = 0, height = 0;
+  let colours = {};
+  let mouse = null;        // mouse position inside the pitch, or null
+  let onScreen = false;
+  let running = false;
+
+  function build() {
+    const ratio = Math.min(window.devicePixelRatio || 1, 2);   // sharp, but never more than 2x
+    width = pitch.clientWidth;
+    height = pitch.clientHeight;
+    canvas.width = Math.round(width * ratio);
+    canvas.height = Math.round(height * ratio);
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    dots = [];
+    for (let y = GAP / 2; y < height; y += GAP) {
+      for (let x = GAP / 2; x < width; x += GAP) dots.push({ x, y, dx: 0, dy: 0, glow: 0 });
+    }
+    draw();
+  }
+
+  // Moves every dot a little towards where it wants to be; returns true while any still moves
+  function step() {
+    let moving = false;
+    dots.forEach((dot) => {
+      let toX = 0, toY = 0, toGlow = 0;
+      if (mouse) {
+        const offX = dot.x - mouse.x;
+        const offY = dot.y - mouse.y;
+        const distance = Math.hypot(offX, offY);
+        if (distance < REACH) {
+          const strength = 1 - distance / REACH;   // 1 right under the mouse, 0 at the edge
+          const len = distance || 1;
+          toX = (offX / len) * PUSH * strength;
+          toY = (offY / len) * PUSH * strength;
+          toGlow = strength;
+        }
+      }
+      dot.dx += (toX - dot.dx) * EASE;
+      dot.dy += (toY - dot.dy) * EASE;
+      dot.glow += (toGlow - dot.glow) * EASE;
+      if (Math.abs(toX - dot.dx) > 0.02 || Math.abs(toY - dot.dy) > 0.02 || Math.abs(toGlow - dot.glow) > 0.005) moving = true;
+    });
+    return moving;
+  }
+
+  function draw() {
+    ctx.clearRect(0, 0, width, height);
+    // All dots in one go, in the quiet colour
+    ctx.fillStyle = colours.base;
+    ctx.beginPath();
+    dots.forEach((dot) => {
+      ctx.moveTo(dot.x + dot.dx + RADIUS, dot.y + dot.dy);
+      ctx.arc(dot.x + dot.dx, dot.y + dot.dy, RADIUS, 0, Math.PI * 2);
+    });
+    ctx.fill();
+    // Then the lit ones on top, more see-through the further they are from the mouse
+    ctx.fillStyle = colours.lit;
+    dots.forEach((dot) => {
+      if (dot.glow < 0.01) return;
+      ctx.globalAlpha = dot.glow * 0.6;
+      ctx.beginPath();
+      ctx.arc(dot.x + dot.dx, dot.y + dot.dy, RADIUS, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  function frame() {
+    const moving = step();
+    draw();
+    if (moving && onScreen) requestAnimationFrame(frame);
+    else running = false;
+  }
+  function start() {
+    if (running || !onScreen) return;
+    running = true;
+    requestAnimationFrame(frame);
+  }
+
+  pitch.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const box = pitch.getBoundingClientRect();
+    mouse = { x: event.clientX - box.left, y: event.clientY - box.top };
+    start();
+  });
+  pitch.addEventListener('pointerleave', () => { mouse = null; start(); });
+  new IntersectionObserver(([entry]) => { onScreen = entry.isIntersecting; start(); }).observe(pitch);
+  new ResizeObserver(build).observe(pitch);
+
+  // Colours come from styles.css, so they follow the theme
+  function refresh() {
+    colours = { base: cssColor('--line-soft'), lit: cssColor('--accent') };
+    draw();
+  }
+  refresh();
+  build();
+  return { refresh };
 }
