@@ -93,6 +93,12 @@ html[data-theme="night"] {
 :root {
   /* Made from the theme colours above, so they follow the theme */
   --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+  /* Fixed colours: a flag and a club look the same by day and by night */
+  --kosovo-blue: #244aa5;
+  --kosovo-gold: #d0a650;
+  --inter-blue: #0068a8;
+  --inter-black: #000;
+  --white: #fff;
 
   /* The Python console is always dark (a terminal is dark), in both themes */
   --console-bg: #0b0d12;
@@ -180,7 +186,7 @@ html[lang="sq"] p { hyphens: auto; }   /* long Albanian words may break with a h
 /* Trim the empty space above capitals and below the baseline, so headings line up
    exactly with their neighbours. Only in browsers that support it. */
 @supports (text-box: trim-both cap alphabetic) {
-  h1, .trophy__name { text-box: trim-both cap alphabetic; }   /* not the timeline h3s: their 44px buttons must keep their height */
+  h1 { text-box: trim-both cap alphabetic; }   /* not the timeline h3s: their 44px buttons must keep their height */
 }
 /* Numbers that change (timer, scores, minutes) keep the same width */
 .led__digits, .event__minute, .game__score, #match-time { font-variant-numeric: tabular-nums; }
@@ -270,6 +276,10 @@ main > section:not([hidden]):not(#top) { counter-increment: section; }
   user-select: none;
 }
 .section__num::before { content: counter(section, decimal-leading-zero); }
+.section__num.has-svg { -webkit-text-stroke: 0; }
+.section__num.has-svg::before { content: none; }
+.section__num svg { display: block; width: 1.25em; height: .8em; overflow: visible; }
+.section__num text { fill: none; stroke: var(--accent); stroke-width: 1; font: inherit; letter-spacing: inherit; }
 .section__mark .label { margin-top: var(--s-2); }
 .section__mark .label::before { content: "/ "; }
 
@@ -506,7 +516,52 @@ html[data-theme="night"] .theme-btn__tower { opacity: 1; filter: blur(0); }
   flex-direction: column;
 }
 .hero__pitch .pitch-stage { z-index: 1; }
-.hero__pitch .switch { position: relative; z-index: 3; align-self: flex-end; }
+.pitch-foot {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s-2) var(--s-5);
+}
+/* First-visit hint: 12px mono, gone after the first kick */
+.kick-hint { transition: opacity .4s var(--ease); }
+.kick-hint.is-gone { opacity: 0; }
+.kick-hint::before { content: "\2192"; margin-right: 6px; color: var(--hl); }
+
+/* The kickable ball: an invisible 44px button that main.js keeps on top of the drawn ball */
+.kick-ball {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: grab;
+  touch-action: none;           /* a drag on the ball kicks it instead of scrolling */
+  z-index: 2;
+}
+.kick-ball:active { cursor: grabbing; }
+.kick-ball:focus-visible { outline: 2px solid var(--hl); outline-offset: 2px; }
+.pitch-ball { will-change: transform; }
+
+/* Goal! The net bulges and lights up for a moment */
+.goal-net { transform-box: fill-box; }
+.goal-net--left { transform-origin: right center; }
+.goal-net--right { transform-origin: left center; }
+.goal-net.is-hit { stroke: var(--hl); animation: net-ripple .6s var(--ease); }
+@keyframes net-ripple {
+  30% { transform: scale(1.5, 1.08); }
+  60% { transform: scale(.9, 1); }
+}
+/* The LED timer flashes GOAL! */
+#match-time.is-goal { animation: led-flash .3s steps(2) 4; }
+@keyframes led-flash { 50% { opacity: .35; } }
 
 /* Background layers (mesh + pixel fade), behind the grain */
 .hero__bg,
@@ -860,6 +915,9 @@ html[data-theme="day"] .mesh { display: none; }
   margin-left: -3px;
   margin-top: -3px;
 }
+.timeline__ball svg { display: block; width: 100%; height: 100%; }
+.timeline__ball circle { fill: var(--text); }
+.timeline__ball path { fill: var(--bg); }
 
 .timeline__list { display: grid; gap: var(--s-7); }
 .event {
@@ -1090,8 +1148,10 @@ html[data-theme="day"] .mesh { display: none; }
 }
 
 /* ---------- 14. Lineup ----------
-   Pitch in columns 1-8, the note card in 8-12 (overlapping the pitch by one column). */
+   A full pitch in columns 1-8, the note card in 9-12, the bench underneath.
+   On phones the pitch stands upright (see section 24). */
 .lineup {
+  position: relative;
   display: grid;
   grid-template-columns: var(--cols);
   column-gap: var(--gap);
@@ -1102,8 +1162,8 @@ html[data-theme="day"] .mesh { display: none; }
   position: relative;
   grid-column: 1 / 9;
   grid-row: 1;
-  aspect-ratio: 520 / 400;
-  border: 1px solid var(--line-soft);
+  aspect-ratio: 1050 / 680;
+  margin-bottom: 28px;              /* room for the coach on the touchline */
   border-radius: var(--r-md);
   /* TACTICS BOARD: a faint grid of small dots, like a coach's whiteboard.
      On desktop main.js swaps this for a canvas whose dots react to the mouse. */
@@ -1126,6 +1186,7 @@ html[data-theme="day"] .mesh { display: none; }
   width: 100%;
   height: 100%;
 }
+.lineup__lines--tall { display: none; }
 .lineup__lines * {
   fill: none;
   stroke: var(--pitch-stroke);
@@ -1135,9 +1196,10 @@ html[data-theme="day"] .mesh { display: none; }
 .lineup__formation {
   position: absolute;
   left: var(--s-4);
-  bottom: var(--s-3);
+  top: var(--s-3);
 }
 
+/* One <li> per position. The player button inside can change (substitutions). */
 .players li {
   position: absolute;
   left: var(--x);
@@ -1151,13 +1213,14 @@ html[data-theme="day"] .mesh { display: none; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 14px;
+  gap: 10px;
   min-width: 44px;
   min-height: 44px;
   padding: 6px;
   background: none;
   border: 0;
   cursor: pointer;
+  touch-action: manipulation;
   transition: opacity .3s var(--ease);
 }
 /* Football shirt with a number on the chest (inline SVG) */
@@ -1182,12 +1245,28 @@ html[data-theme="day"] .mesh { display: none; }
   text-anchor: middle;
   dominant-baseline: central;
 }
-/* The active marker: a short bar 6px under the (grown) shirt */
+/* Captain's armband on number 10 */
+.player__armband {
+  position: absolute;
+  top: 10px;
+  left: calc(50% + var(--shirt) / 2 - 6px);
+  min-width: 16px;
+  padding: 1px 3px;
+  border-radius: 3px;
+  background: var(--hl);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 14px;
+  text-align: center;
+}
+/* The active marker: a short bar under the (grown) shirt */
 .player::before {
   content: "";
   position: absolute;
   left: 50%;
-  top: calc(6px + var(--shirt) * 1.075 + 6px);
+  top: calc(6px + var(--shirt) * 1.075 + 3px);
   width: 16px;
   height: 2px;
   margin-left: -8px;
@@ -1199,10 +1278,11 @@ html[data-theme="day"] .mesh { display: none; }
 .player__name {
   font-family: var(--mono);
   font-size: .75rem;
-  letter-spacing: .06em;
+  letter-spacing: .04em;
   white-space: nowrap;
   padding: 2px 6px;
   border-radius: 4px;
+  color: var(--text);
   background: color-mix(in srgb, var(--bg) 80%, transparent);
   transition: background-color var(--speed) var(--ease), color var(--speed) var(--ease);
 }
@@ -1220,37 +1300,176 @@ html[data-theme="day"] .mesh { display: none; }
 .player:hover .player__name,
 .player:focus-visible .player__name,
 .player.is-active .player__name { background: var(--bg); color: var(--hl); }
-/* Rubber band (main.js): you can pull a pitch player a little with the mouse */
-.players .player { touch-action: manipulation; }
 /* Stage the focus: while one player is active, the rest dim */
 .lineup.has-active .player:not(.is-active) { opacity: .5; }
 
-/* The note card, raised above the pitch */
+/* Substitutions: the bench player you picked up, and the starter it would replace */
+.player.is-picked .player__shirt path { stroke: var(--hl); stroke-dasharray: none; }
+.player.is-picked { opacity: 1 !important; }
+.player.is-target .player__shirt { transform: scale(1.25); }
+.player.is-target .player__shirt path { stroke: var(--red); stroke-width: 2.5; }
+.player.is-dragging { z-index: 5; cursor: grabbing; }
+.lineup.is-subbing .players .player { cursor: copy; }
+
+/* The coach, on the touchline at the halfway line */
+.coach {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translate(-50%, 55%);
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 4px 10px 4px 6px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+  transition: border-color var(--speed) var(--ease);
+}
+.coach:hover, .coach.is-active { border-color: var(--hl); }
+.coach__figure {
+  width: 20px;
+  height: 30px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.coach__text { display: flex; flex-direction: column; text-align: left; line-height: 1.2; }
+.coach__name { font-size: .875rem; font-weight: 650; }
+
+/* The note card next to the pitch */
 .lineup__side {
   position: relative;
   z-index: 2;
-  grid-column: 8 / 13;
+  grid-column: 9 / 13;
   grid-row: 1;
   align-self: center;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-4);
   padding: var(--s-6);
   background: var(--surface-2);
 }
 .lineup__note { min-height: 4.5em; }
-
-.bench {
-  margin-top: var(--s-5);
-  padding-top: var(--s-5);
-  border-top: 1px solid var(--line-soft);
+.lineup__sub-hint { color: var(--muted); font-size: .9375rem; }
+.lineup__reset {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .8125rem;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: background-color var(--speed) var(--ease);
 }
-.player--bench {
+.lineup__reset:hover { background: var(--accent-soft); }
+.lineup__reset:active { transform: scale(.97); }
+
+/* Bench: a dashed row of substitutes under the pitch */
+.bench {
+  grid-column: 1 / -1;
+  margin-top: var(--s-6);
+  padding-top: var(--s-5);
+  border-top: 1px dashed var(--line-soft);
+}
+.bench__head { display: flex; align-items: center; justify-content: space-between; gap: var(--s-4); }
+.bench__arrows { display: none; gap: var(--s-2); }
+.bench__arrow {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+}
+.bench__arrow svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bench__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  margin-top: var(--s-3);
+}
+.bench .player {
   flex-direction: row;
   gap: var(--s-3);
-  margin-top: var(--s-2);
   padding: 6px 6px 6px 0;
-  opacity: .8;
+  cursor: grab;
+  touch-action: none;               /* a drag picks the player up instead of scrolling */
 }
-.player--bench::before { left: calc(var(--shirt) / 2); }
-.player--bench .player__shirt path { stroke-dasharray: 3 3; }   /* dashed = not on the pitch yet */
+.bench .player::before { top: auto; bottom: 2px; left: calc(var(--shirt) / 2); }
+.bench .player__shirt path { stroke-dasharray: 3 3; }   /* dashed = not on the pitch */
+
+/* Mini player card: pops up next to the player you click */
+.mini-card {
+  position: absolute;
+  z-index: 6;
+  left: 0;
+  top: 0;
+  width: 240px;
+  padding: var(--s-4) var(--s-5);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: var(--edge), var(--shadow);
+}
+.mini-card[hidden] { display: none; }
+.mini-card__num {
+  font-family: var(--mono);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--hl);
+  text-shadow: var(--hl-glow);
+}
+.mini-card__name { margin-top: var(--s-2); font-weight: 650; font-size: 1.0625rem; line-height: 1.25; }
+.mini-card__pos { margin-top: 2px; }
+.mini-card__note { margin-top: var(--s-3); font-size: .9375rem; line-height: 1.45; }
+
+/* Substitution board, like the 4th official's LED board */
+.subboard {
+  position: absolute;
+  z-index: 7;
+  left: calc((100% - 11 * var(--gap)) / 12 * 4 + 3.5 * var(--gap));   /* middle of the pitch */
+  top: 18%;
+  display: flex;
+  gap: var(--s-5);
+  padding: 12px 18px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background:
+    radial-gradient(var(--line-soft) .8px, transparent 1.1px) 0 0 / 3px 3px,
+    var(--surface);
+  box-shadow: var(--shadow);
+  opacity: 0;
+  transform: translate(-50%, -8px) scale(.94);
+  transition: opacity .25s var(--ease), transform .25s var(--ease);
+  pointer-events: none;
+}
+.subboard.is-on { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.subboard__side { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.subboard__num {
+  font-family: var(--mono);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.subboard__side--out .subboard__num { color: var(--red); }
+.subboard__side--in .subboard__num { color: var(--hl); text-shadow: var(--hl-glow); }
+.subboard__side .label { font-size: 11px; }
 
 /* Skills marquee: full width, edge to edge. The track holds two copies and moves by half its width. */
 .marquee {
@@ -1281,9 +1500,7 @@ html[data-theme="day"] .mesh { display: none; }
 @keyframes marquee { to { transform: translateX(-50%); } }
 
 /* ---------- 15. Cards (one look for every card on the site) ---------- */
-.card,
 .event__body,
-.trophy,
 .game,
 .lineup__side {
   position: relative;
@@ -1294,41 +1511,6 @@ html[data-theme="day"] .mesh { display: none; }
 }
 .lineup__side { background-color: var(--surface-2); }
 
-/* Club info (bento grid): 3 columns, wide cards span 2 */
-.bento {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--s-4);
-}
-.card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--s-2);
-  min-height: 180px;
-  padding: var(--s-6);
-}
-.card--wide { grid-column: span 2; }
-.card--full { grid-column: 1 / -1; order: 1; }   /* courses: its own row at the end */
-.card__icon {
-  width: 24px;
-  height: 24px;
-  margin-bottom: var(--s-5);
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 1.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.card__v {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-top: auto;
-  font-size: 1.5rem;
-  font-weight: 650;
-  letter-spacing: -.01em;
-  line-height: 1.25;
-}
 .status-dot {
   width: 9px;
   height: 9px;
@@ -1336,35 +1518,270 @@ html[data-theme="day"] .mesh { display: none; }
   background: var(--accent);   /* plain accent, no glow */
   flex-shrink: 0;
 }
+.status-dot--hl { background: var(--hl); box-shadow: var(--hl-glow); }
 
-/* ---------- 16. Trophy cabinet ---------- */
-.trophies {
+/* ---------- 15b. Player card ----------
+   A trading card in HTML/CSS/SVG. .pcard tilts (main.js), .pcard__inner flips. */
+.pcard-stage {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: var(--s-4);
+  place-items: center;
+  perspective: 1000px;
 }
-.trophy {
+.pcard {
+  position: relative;
+  width: 340px;
+  height: 480px;
+  transform-style: preserve-3d;
+}
+.pcard__inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .6s var(--ease);
+}
+.pcard.is-flipped .pcard__inner { transform: rotateY(180deg); }
+.pcard__face {
+  position: absolute;
+  inset: 0;
   display: flex;
   flex-direction: column;
-  gap: var(--s-5);
-  padding: var(--s-6);
+  padding: var(--s-5);
+  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  border-radius: var(--r-lg);
+  /* Card stock: a soft two-tone gradient, with an inner frame line */
+  background:
+    linear-gradient(160deg, var(--surface-2), var(--surface) 60%);
+  box-shadow: var(--edge), var(--shadow), inset 0 0 0 6px var(--surface), inset 0 0 0 7px var(--line-soft);
+  color: var(--text);
+  text-align: left;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
 }
-.trophy:only-child { max-width: 360px; }   /* one trophy is not stretched across the page */
-.trophy__icon {
-  width: 40px;
-  height: 53px;
+.pcard__front { align-items: stretch; cursor: pointer; font: inherit; }
+.pcard__back { transform: rotateY(180deg); gap: var(--s-4); }
+.pcard__face:focus-visible { outline: 2px solid var(--hl); outline-offset: 4px; }
+
+.pcard__top { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); padding: 6px 0 0 6px; }
+.pcard__pos { font-family: var(--mono); font-size: 1.125rem; font-weight: 700; letter-spacing: .08em; line-height: 1; }
+.pcard__flag { width: 36px; height: 26px; border-radius: 2px; }
+.flag__field { fill: var(--kosovo-blue); }
+.flag__map { fill: var(--kosovo-gold); }
+.flag__stars { fill: var(--white); }
+
+.pcard__shirt {
+  width: 150px;
+  height: 150px;
+  margin: -34px auto 0;
+  overflow: visible;
+}
+.pcard__shirt path { fill: none; stroke: var(--accent); stroke-width: .9; stroke-linejoin: round; }
+.pcard__shirt text {
+  font-family: var(--sans);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  fill: var(--hl);
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+.pcard__name {
+  margin-top: var(--s-2);
+  font-size: 1.75rem;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1;
+  text-align: center;
+}
+.pcard__since {
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: var(--muted);
+  text-align: center;
+}
+.pcard__facts {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-2);
+  margin-top: var(--s-5);
+  padding-top: var(--s-4);
+  border-top: 1px solid var(--line-soft);
+  text-align: center;
+}
+.pcard__fact { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pcard__fact .label { font-size: 11px; }
+.pcard__v { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
+.pcard__status {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  margin-top: auto;
+  align-self: center;
+  padding: 6px 10px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 12px;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+
+.pcard__title { font-size: 1.375rem; font-weight: 700; letter-spacing: -.01em; padding: 6px 0 0 6px; }
+.pcard__report { display: grid; gap: var(--s-3); padding-left: 6px; }
+.pcard__report dt { font-size: 11px; }
+.pcard__report dd { margin: 2px 0 0; font-weight: 600; line-height: 1.35; }
+.pcard__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: auto; }
+.pcard__flipback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: .8125rem;
+  cursor: pointer;
+}
+.pcard__flipback svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Holographic shine (desktop): a soft stripe that follows the mouse.
+   Multiply by day (darkens a little), screen by night (lights up a little). */
+.pcard__shine {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--r-lg);
+  pointer-events: none;
+  background: linear-gradient(105deg,
+    transparent 30%,
+    color-mix(in srgb, var(--accent) 22%, transparent) 45%,
+    color-mix(in srgb, var(--hl) 22%, transparent) 55%,
+    transparent 70%) var(--sx, 50%) 0 / 250% 100% no-repeat;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transform: translateZ(1px);
+  transition: opacity .3s var(--ease);
+}
+html[data-theme="night"] .pcard__shine { mix-blend-mode: screen; }
+.pcard.is-tilting .pcard__shine { opacity: 1; }
+
+/* ---------- 16. Trophy cabinet ----------
+   A glass cabinet: a see-through box, three shelf lines, a highlight along the top. */
+.cabinet {
+  position: relative;
+  max-width: 760px;
+  margin-inline: auto;
+  padding: var(--s-5) var(--s-6) 0;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: color-mix(in srgb, var(--surface) 75%, transparent);
+  box-shadow: var(--edge), var(--shadow);
+  overflow: hidden;
+}
+/* The glass: a highlight along the top edge and a faint diagonal reflection */
+.cabinet::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(var(--edge-light, color-mix(in srgb, var(--white) 35%, transparent)), transparent 3px),
+    linear-gradient(115deg, transparent 40%, color-mix(in srgb, var(--white) 6%, transparent) 50%, transparent 60%);
+}
+.cabinet__shelf {
+  position: relative;
+  min-height: 132px;
+  padding-bottom: var(--s-4);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+.cabinet__shelf + .cabinet__shelf { min-height: 96px; }
+/* The shelf itself: a line under the trophies, with a lighter top edge.
+   The plaque opens underneath it. */
+.cabinet__row { position: relative; padding-bottom: 3px; }
+.cabinet__row::after {
+  content: "";
+  position: absolute;
+  left: calc(var(--s-6) * -1);
+  right: calc(var(--s-6) * -1);
+  bottom: 0;
+  height: 3px;
+  background: linear-gradient(color-mix(in srgb, var(--accent) 35%, transparent), color-mix(in srgb, var(--accent) 12%, transparent));
+}
+.cabinet__row { display: flex; justify-content: center; align-items: flex-end; gap: var(--s-6); }
+
+.cab-trophy {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 88px;
+  height: 104px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  cursor: pointer;
+  overflow: hidden;
+  transition: translate var(--speed) var(--ease);
+}
+.cab-trophy__icon {
+  width: 64px;
+  height: 85px;
   fill: none;
-  stroke: var(--accent);
+  stroke: currentColor;
   stroke-width: 1.6;
-  stroke-linejoin: round;
   stroke-linecap: round;
+  stroke-linejoin: round;
 }
-.trophy__name {
-  font-size: clamp(1.25rem, 1rem + .8vw, 1.625rem);
-  font-weight: 650;
-  letter-spacing: -.015em;
-  line-height: 1.15;
+.cab-trophy[aria-expanded="true"] { color: var(--hl); }
+/* Glint: a thin light streak that sweeps across on hover / focus */
+.cab-trophy__glint {
+  position: absolute;
+  top: -20%;
+  bottom: -20%;
+  left: 0;
+  width: 18px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--white) 55%, transparent), transparent);
+  opacity: 0;
+  transform: translateX(-30px) skewX(-18deg);
+  pointer-events: none;
 }
+html[data-theme="day"] .cab-trophy__glint { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hl) 30%, transparent), transparent); }
+.cab-trophy:hover, .cab-trophy:focus-visible { translate: 0 -6px; }
+.cab-trophy:hover .cab-trophy__glint,
+.cab-trophy:focus-visible .cab-trophy__glint { animation: glint .6s var(--ease) forwards; }
+@keyframes glint {
+  0% { opacity: 1; transform: translateX(-30px) skewX(-18deg); }
+  100% { opacity: 0; transform: translateX(110px) skewX(-18deg); }
+}
+.cab-trophy:focus-visible { outline: 2px solid var(--hl); outline-offset: 4px; }
+
+/* The plaque under the shelf */
+.plaque {
+  position: relative;
+  z-index: 1;
+  align-self: center;
+  max-width: 420px;
+  margin: var(--s-5) auto var(--s-2);
+  padding: var(--s-3) var(--s-5);
+  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  text-align: center;
+}
+.plaque[hidden] { display: none; }
+.plaque__name { font-weight: 650; }
+.plaque__meta { margin-top: 2px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+
+/* ---------- 16b. Fun extras: confetti, best streak ---------- */
+.confetti { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
+.confetti i { position: absolute; top: -12px; width: 8px; height: 8px; }
+.game__best { margin-top: var(--s-2); }
 
 /* ---------- 17. Full time (contact) ----------
    Everything centred in 820px. STIPPLED GRADIENT behind it: small dots that fade out
@@ -1713,9 +2130,9 @@ html[data-theme="day"] .mesh { display: none; }
    border lights up near the mouse (::after, masked to the border only).
    main.js sets --mx / --my (the mouse position inside the card). */
 @media (hover: hover) and (pointer: fine) {
-  .card, .event__body, .trophy, .game { isolation: isolate; }
-  .card::before, .event__body::before, .trophy::before, .game::before,
-  .card::after, .event__body::after, .trophy::after, .game::after {
+  .event__body, .game { isolation: isolate; }
+  .event__body::before, .game::before,
+  .event__body::after, .game::after {
     content: "";
     position: absolute;
     pointer-events: none;
@@ -1723,13 +2140,13 @@ html[data-theme="day"] .mesh { display: none; }
     opacity: 0;
     transition: opacity var(--speed) var(--ease);
   }
-  .card::before, .event__body::before, .trophy::before, .game::before {
+  .event__body::before, .game::before {
     inset: 0;
     z-index: -1;                 /* above the card's background, under its content */
     background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%),
       color-mix(in srgb, var(--spot) 14%, transparent), transparent 70%);
   }
-  .card::after, .event__body::after, .trophy::after, .game::after {
+  .event__body::after, .game::after {
     inset: -1px;
     padding: 1px;                /* the ring that is left after the mask = the border */
     background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%),
@@ -1738,8 +2155,8 @@ html[data-theme="day"] .mesh { display: none; }
     -webkit-mask-composite: xor;
     mask: linear-gradient(var(--mask-solid) 0 0) content-box exclude, linear-gradient(var(--mask-solid) 0 0);
   }
-  .card:hover::before, .event__body:hover::before, .trophy:hover::before, .game:hover::before,
-  .card:hover::after, .event__body:hover::after, .trophy:hover::after, .game:hover::after { opacity: 1; }
+  .event__body:hover::before, .game:hover::before,
+  .event__body:hover::after, .game:hover::after { opacity: 1; }
 }
 
 /* ---------- 21. Footer ---------- */
@@ -2023,7 +2440,7 @@ button:active,
   .hero__pitch { grid-column: 1 / -1; grid-row: auto; }
   .hero__name { white-space: normal; }
   .pitch-stage { -webkit-mask-image: none; mask-image: none; }
-  .hero__pitch .switch { align-self: flex-start; }
+  .pitch-foot { justify-content: flex-start; }
 
   .section__title,
   .section__sub { grid-column: 1 / -1; }
@@ -2042,9 +2459,20 @@ button:active,
 
   .lineup__pitch,
   .lineup__side { grid-column: 1 / -1; grid-row: auto; }
-  .lineup__side { margin-top: var(--s-5); }
+  .lineup__side { margin-top: var(--s-6); }
+  .subboard { left: 50%; top: 12%; }
 
-  .bento { grid-template-columns: 1fr 1fr; }
+  /* Bench: one row that scrolls sideways, snapping to each player, with arrows */
+  .bench__arrows { display: flex; }
+  .bench__list {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+  }
+  .bench__list::-webkit-scrollbar { display: none; }
+  .bench__list li { scroll-snap-align: start; flex-shrink: 0; }
 }
 
 @media (max-width: 560px) {
@@ -2063,10 +2491,36 @@ button:active,
   .thumb { width: 100%; max-width: 280px; }
   .game { padding: var(--s-4); }
   .game__board { flex-wrap: wrap; }
-  .bento { grid-template-columns: 1fr; }
-  .card--wide { grid-column: auto; }
-  .card { min-height: 0; }
   .player { --shirt: 34px; }
+
+  /* Lineup: the pitch stands upright, full width; names show in the mini card */
+  .lineup__pitch { aspect-ratio: 680 / 1050; }
+  .lineup__lines--wide { display: none; }
+  .lineup__lines--tall { display: block; }
+  .players li { left: var(--mx); top: var(--my); }
+  .players .player { gap: 0; }
+  .players .player__name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .players .player::before { top: auto; bottom: 0; }
+  .coach { left: 24%; }
+  .mini-card { width: min(240px, calc(100vw - 40px)); }
+  .subboard__num { font-size: 36px; }
+
+  .pcard { width: 300px; height: 420px; }
+  .pcard__face { padding: var(--s-4); }
+  .pcard__shirt { width: 124px; height: 124px; margin-top: -28px; }
+  .pcard__name { font-size: 1.5rem; }
+  .pcard__facts { margin-top: var(--s-4); }
+
+  .cabinet { padding-inline: var(--s-4); }
+  .cabinet__row::after { left: calc(var(--s-4) * -1); right: calc(var(--s-4) * -1); }
   .backtop { right: 12px; bottom: 12px; }
 
   /* No text under 14px on phones, except the 12px mono labels (.label) */
@@ -2091,10 +2545,12 @@ button:active,
   .cta__corners::before, .cta__corners::after,
   .cta__arrow, .arrow-link span, .player__shirt,
   .backtop, .roll::before, .roll::after { transform: none !important; }
+  .cab-trophy:hover, .cab-trophy:focus-visible { translate: none; }
+  .cab-trophy__glint, .pcard__shine { display: none; }
   .thumb--btn:hover { translate: none; scale: none; filter: none; }
   /* No spotlight that follows the mouse */
-  .card::before, .event__body::before, .trophy::before, .game::before,
-  .card::after, .event__body::after, .trophy::after, .game::after { display: none; }
+  .event__body::before, .game::before,
+  .event__body::after, .game::after { display: none; }
   /* Marquee: a plain static list instead */
   .marquee__track { width: auto; }
   .marquee__list { flex-wrap: wrap; white-space: normal; gap: 8px 40px; }

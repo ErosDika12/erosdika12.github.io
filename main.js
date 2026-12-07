@@ -5,7 +5,7 @@
    3. Match timer
    4. Scroll: progress bar, nav, back to top
    5. Toast, copy email, share
-   6. Lineup notes
+   6. Lineup: notes, player cards, substitutions
    7. Timeline: open a card
    8. Theme: day match / night match
    9. Keyboard shortcuts
@@ -17,6 +17,11 @@
    15. Animations (GSAP)
    16. Cursor and spotlight (desktop only)
    17. Signature effects: spotlight cards, tilt, magnet, dot grid
+   18. Kick the ball (hero)
+   19. Player card
+   20. Trophy cabinet
+   21. Rewards: confetti, streaks, easter eggs
+   22. Section numbers drawn as outlines
    ========================================================= */
 
 /* ---------- 1. Settings ---------- */
@@ -190,6 +195,7 @@ function formatMatchTime(time) {
 const matchTimeEl = document.getElementById('match-time');
 
 function updateMatchTime() {
+  if (performance.now() < ledLockedUntil) return;   // the board is showing GOAL! (section 18)
   matchTimeEl.textContent = formatMatchTime(getMatchTime(KICKOFF, new Date()));
 }
 
@@ -299,31 +305,296 @@ shareBtn.addEventListener('click', async () => {
 });
 
 
-/* ---------- 6. Lineup notes ---------- */
-// Hover, focus or tap a player: its note shows next to the pitch
-// and the other players dim a little.
+/* ---------- 6. Lineup: notes, player cards, substitutions ---------- */
+// Hover or focus a player: its note shows next to the pitch and the rest dim a little.
+// Click or tap: a mini player card pops up. Drag a bench player onto a starter (or use
+// the keyboard: Enter on a bench player, arrows, Enter) to make a substitution.
+// The player buttons move between the <li> positions; the positions never move.
 
 const lineup = document.querySelector('.lineup');
 const lineupNote = document.getElementById('lineup-note');
-const players = document.querySelectorAll('.player');
+const miniCard = document.getElementById('mini-card');
+const subboard = document.querySelector('.subboard');
+const coach = document.querySelector('.coach');
+const starters = () => [...lineup.querySelectorAll('.players .player')];
+const isStarter = (player) => !!player.closest('.players');
+// The lineup as it was when the page loaded, so "Reset lineup" can put it back
+const startingLineup = [...lineup.querySelectorAll('.players li, .bench__list li')]
+  .map((slot) => [slot, slot.querySelector('.player')]);
+
+let miniFor = null;     // the player (or coach) whose mini card is open
+let picked = null;      // the bench player chosen with the keyboard, waiting for a starter
+let subTimer = null;
 
 function showPlayerNote(player) {
-  players.forEach((p) => p.classList.toggle('is-active', p === player));
+  if (picked) return;   // the substitution instructions stay visible
+  lineup.querySelectorAll('.player, .coach').forEach((p) => p.classList.toggle('is-active', p === player));
   lineup.classList.add('has-active');
   lineupNote.textContent = player.dataset.note;
 }
 
 function clearActivePlayer() {
-  players.forEach((p) => p.classList.remove('is-active'));
+  if (miniFor || picked) return;   // keep the focus while a card is open or a sub is being picked
+  lineup.querySelectorAll('.is-active').forEach((p) => p.classList.remove('is-active'));
   lineup.classList.remove('has-active');
 }
 
-players.forEach((player) => {
-  player.addEventListener('mouseenter', () => showPlayerNote(player));
-  player.addEventListener('focus', () => showPlayerNote(player));
-  player.addEventListener('click', () => showPlayerNote(player));
-  player.addEventListener('mouseleave', clearActivePlayer);
-  player.addEventListener('blur', clearActivePlayer);
+// Mouse hover (touch has no hover: there a tap opens the card instead)
+lineup.addEventListener('pointerover', (event) => {
+  const player = event.target.closest('.player, .coach');
+  if (player && event.pointerType === 'mouse') showPlayerNote(player);
+});
+lineup.addEventListener('pointerout', (event) => {
+  const player = event.target.closest('.player, .coach');
+  if (player && event.pointerType === 'mouse' && !player.contains(event.relatedTarget)) clearActivePlayer();
+});
+lineup.addEventListener('focusin', (event) => {
+  const player = event.target.closest('.player, .coach');
+  if (player) showPlayerNote(player);
+});
+lineup.addEventListener('focusout', (event) => {
+  if (!event.relatedTarget || !event.relatedTarget.closest('.player, .coach')) clearActivePlayer();
+});
+
+// a) Mini player card: number, name, position and note, next to the player
+function openMiniCard(player) {
+  const isCoach = player === coach;
+  const slot = player.closest('li');
+  const position = isCoach ? 'COACH' : slot.dataset.pos;
+  const captain = player.querySelector('.player__armband') ? ` · ${t('player.captain')}` : '';
+  miniCard.querySelector('.mini-card__num').textContent = isCoach ? '' : player.dataset.num;
+  miniCard.querySelector('.mini-card__name').textContent = isCoach ? 'Eros Dika' : player.querySelector('.player__name').textContent;
+  miniCard.querySelector('.mini-card__pos').textContent = t('pos.' + position) + captain;
+  miniCard.querySelector('.mini-card__note').textContent = player.dataset.note;
+  miniCard.hidden = false;
+  miniFor = player;
+  showPlayerNote(player);
+  playSound('click');
+
+  // Place it beside the player: to the right if it fits, otherwise to the left,
+  // and never outside the lineup area
+  const area = lineup.getBoundingClientRect();
+  const box = player.getBoundingClientRect();
+  const width = miniCard.offsetWidth;
+  const height = miniCard.offsetHeight;
+  const narrow = area.width < 560;
+  let left = narrow ? box.left + box.width / 2 - width / 2 : box.right + 8;
+  if (!narrow && left + width > area.right) left = box.left - width - 8;
+  left = Math.min(Math.max(left, area.left), area.right - width);
+  let top = narrow ? box.bottom + 6 : box.top;
+  top = Math.min(top, area.bottom - height);
+  miniCard.style.transform = `translate(${left - area.left}px, ${top - area.top}px)`;
+
+  // Pops in (250ms): starts a little smaller and see-through
+  if (!reduceMotion) {
+    miniCard.animate([{ opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1 }],
+      { duration: 250, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  }
+}
+
+function closeMiniCard() {
+  if (!miniFor) return;
+  miniCard.hidden = true;
+  miniFor = null;
+  clearActivePlayer();
+}
+
+// Outside click or Esc closes the card
+document.addEventListener('pointerdown', (event) => {
+  if (miniFor && !event.target.closest('.mini-card, .player, .coach')) closeMiniCard();
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  if (picked) { cancelPick(); return; }
+  if (miniFor) {
+    const player = miniFor;
+    closeMiniCard();
+    player.focus();   // back to where the keyboard user was
+  }
+});
+coach.addEventListener('click', () => (miniFor === coach ? closeMiniCard() : openMiniCard(coach)));
+
+// b) Substitution: swap a bench player and a starter, with a 400ms run (FLIP:
+//    remember where they were, move them in the page, then animate from old to new spot)
+function substitute(playerIn, playerOut) {
+  const slotIn = playerIn.closest('li');
+  const slotOut = playerOut.closest('li');
+  const before = [playerIn.getBoundingClientRect(), playerOut.getBoundingClientRect()];
+  playerIn.style.transform = '';
+  playerIn.style.pointerEvents = '';
+  slotOut.append(playerIn);
+  slotIn.append(playerOut);
+  [playerIn, playerOut].forEach((player, i) => {
+    const after = player.getBoundingClientRect();
+    if (reduceMotion) return;
+    player.animate([
+      { transform: `translate(${before[i].left - after.left}px, ${before[i].top - after.top}px)` },
+      { transform: 'none' }
+    ], { duration: 400, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  });
+
+  // The 4th official's board: OUT in red, IN in the highlight colour, for 1.5s
+  document.getElementById('sub-out').textContent = playerOut.dataset.num;
+  document.getElementById('sub-in').textContent = playerIn.dataset.num;
+  subboard.classList.add('is-on');
+  clearTimeout(subTimer);
+  subTimer = setTimeout(() => subboard.classList.remove('is-on'), 1500);
+  playSound('whistle');
+
+  closeMiniCard();
+  lineup.querySelectorAll('.is-target, .is-picked').forEach((p) => p.classList.remove('is-target', 'is-picked'));
+  lineup.classList.remove('is-subbing');
+  lineupNote.textContent = t('lineup.subDone').replace('{in}', playerIn.dataset.num).replace('{out}', playerOut.dataset.num);
+}
+
+// Drag a bench player (mouse or touch). A short press without moving is a normal tap.
+let subDrag = null;
+
+function playerUnder(event) {
+  const el = document.elementFromPoint(event.clientX, event.clientY);
+  const player = el && el.closest('.players .player');
+  return player || null;
+}
+
+lineup.addEventListener('pointerdown', (event) => {
+  const player = event.target.closest('.bench .player');
+  if (!player || event.button > 0) return;
+  subDrag = { player, x: event.clientX, y: event.clientY, moving: false, target: null };
+  player.setPointerCapture(event.pointerId);
+});
+
+lineup.addEventListener('pointermove', (event) => {
+  if (!subDrag) return;
+  const dx = event.clientX - subDrag.x;
+  const dy = event.clientY - subDrag.y;
+  if (!subDrag.moving) {
+    if (Math.hypot(dx, dy) < 6) return;   // not a drag yet
+    subDrag.moving = true;
+    subDrag.player.classList.add('is-dragging', 'is-picked');
+    subDrag.player.style.pointerEvents = 'none';   // so we can see what's underneath it
+    lineup.classList.add('is-subbing');
+    closeMiniCard();
+  }
+  subDrag.player.style.transform = `translate(${dx}px, ${dy}px)`;
+  const target = playerUnder(event);
+  if (target !== subDrag.target) {
+    if (subDrag.target) subDrag.target.classList.remove('is-target');
+    if (target) target.classList.add('is-target');
+    subDrag.target = target;
+  }
+});
+
+function endSubDrag(cancelled) {
+  if (!subDrag) return;
+  const { player, moving, target } = subDrag;
+  subDrag = null;
+  if (!moving) return;   // it was a tap: the click handler opens the card
+  player.classList.remove('is-dragging');
+  player.dataset.dragged = 'true';   // swallow the click that follows the drag
+  if (target && !cancelled) {
+    substitute(player, target);
+    return;
+  }
+  // Dropped somewhere else: it runs back to the bench
+  const from = player.style.transform;
+  player.style.transform = '';
+  player.style.pointerEvents = '';
+  player.classList.remove('is-picked');
+  lineup.classList.remove('is-subbing');
+  if (target) target.classList.remove('is-target');
+  if (!reduceMotion) player.animate([{ transform: from }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+}
+lineup.addEventListener('pointerup', () => endSubDrag(false));
+lineup.addEventListener('pointercancel', () => endSubDrag(true));
+
+// Keyboard substitution: Enter on a bench player, arrows to choose a starter, Enter
+function startPick(player) {
+  closeMiniCard();
+  picked = player;
+  player.classList.add('is-picked');
+  lineup.classList.add('is-subbing');
+  lineupNote.textContent = t('lineup.pick');
+  moveTarget(0);
+}
+
+function moveTarget(index) {
+  const list = starters();
+  list.forEach((p) => p.classList.remove('is-target'));
+  const next = list[(index + list.length) % list.length];
+  next.classList.add('is-target');
+  next.focus();
+}
+
+function cancelPick() {
+  const player = picked;
+  picked = null;
+  lineup.querySelectorAll('.is-target, .is-picked').forEach((p) => p.classList.remove('is-target', 'is-picked'));
+  lineup.classList.remove('is-subbing');
+  lineupNote.textContent = t('lineup.hint');
+  player.focus();
+}
+
+lineup.addEventListener('keydown', (event) => {
+  if (!picked || !event.key.startsWith('Arrow')) return;
+  event.preventDefault();
+  const list = starters();
+  const current = list.findIndex((p) => p.classList.contains('is-target'));
+  const step = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1;
+  moveTarget(current + step);
+});
+
+// One click handler for every player: tap = card, keyboard Enter on the bench = pick,
+// Enter on a starter while picking = substitution
+lineup.addEventListener('click', (event) => {
+  const player = event.target.closest('.player');
+  if (!player) return;
+  if (player.dataset.dragged) { delete player.dataset.dragged; return; }
+  const byKeyboard = event.detail === 0;
+  if (picked) {
+    if (isStarter(player)) {
+      const playerIn = picked;
+      picked = null;
+      substitute(playerIn, player);
+      playerIn.focus();
+    } else {
+      cancelPick();
+    }
+    return;
+  }
+  if (byKeyboard && !isStarter(player)) {
+    startPick(player);
+    return;
+  }
+  if (miniFor === player) closeMiniCard();
+  else openMiniCard(player);
+});
+
+// Reset: everyone back to where they started (the substitutions are not saved anywhere)
+document.getElementById('reset-lineup').addEventListener('click', () => {
+  if (picked) cancelPick();
+  closeMiniCard();
+  const before = new Map(startingLineup.map(([, player]) => [player, player.getBoundingClientRect()]));
+  startingLineup.forEach(([slot, player]) => slot.append(player));
+  if (!reduceMotion) {
+    before.forEach((rect, player) => {
+      const after = player.getBoundingClientRect();
+      const dx = rect.left - after.left;
+      const dy = rect.top - after.top;
+      if (Math.abs(dx) + Math.abs(dy) < 1) return;
+      player.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }],
+        { duration: 400, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    });
+  }
+  lineupNote.textContent = t('lineup.hint');
+  playSound('click');
+});
+
+// Bench arrows (phones): scroll the bench row by two players
+const benchList = document.querySelector('.bench__list');
+document.querySelectorAll('.bench__arrow').forEach((arrow) => {
+  arrow.addEventListener('click', () => {
+    benchList.scrollBy({ left: Number(arrow.dataset.dir) * 240, behavior: reduceMotion ? 'auto' : 'smooth' });
+  });
 });
 
 
@@ -459,7 +730,7 @@ function initTheme() {
 
 
 /* ---------- 9. Keyboard shortcuts ---------- */
-// G GitHub · I Instagram · L LinkedIn · E copy email · P penalty game · S sound · T theme · ? this list
+// G GitHub · I Instagram · L LinkedIn · E copy email · P penalty game · S sound · T theme · C flip card · ? this list
 // They can be switched off in the ? popup (accessibility rule WCAG 2.1.4).
 
 const dialog = document.getElementById('shortcuts');
@@ -496,19 +767,33 @@ const SHORTCUTS = {
   },
   s: () => toggleSound(),
   t: () => toggleTheme(navThemeBtn),   // the circle grows from the nav switch
+  c: () => {
+    const card = document.getElementById('card');
+    const box = card.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > window.innerHeight) card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+    flipCard();
+  },
   '?': () => { if (!dialog.open) dialog.showModal(); }
 };
 
 document.addEventListener('keydown', (event) => {
-  if (!shortcutsOn || dialog.open || lightbox.open) return;
+  if (dialog.open || lightbox.open) return;
   if (event.ctrlKey || event.altKey || event.metaKey) return;     // leave browser shortcuts alone
   const target = event.target;
   if (target.closest('input, textarea, select, [contenteditable="true"]')) return;  // typing
-  const action = SHORTCUTS[event.key.toLowerCase()];
-  if (action) {
-    event.preventDefault();
-    action();
+  if (trackEasterEggs(event)) return;   // part of a secret word (section 21), not a shortcut
+  if (!shortcutsOn) return;
+  const key = event.key.toLowerCase();
+  const action = SHORTCUTS[key];
+  if (!action) return;
+  event.preventDefault();
+  if (key === 'l') {
+    // Wait a moment: if an "a" follows, it's "lautaro", not LinkedIn
+    clearTimeout(pendingL);
+    pendingL = setTimeout(() => { pendingL = 0; action(); }, 350);
+    return;
   }
+  action();
 });
 
 
@@ -576,8 +861,8 @@ function resetPositions() {
 function showResult(key) {
   resultKey = key;
   resultEl.textContent = t(key);
-  resultEl.classList.toggle('is-goal', key === 'game.goal');
-  resultEl.classList.toggle('is-saved', key === 'game.saved');
+  resultEl.classList.toggle('is-goal', key === 'game.goal' || key === 'game.hattrick');
+  resultEl.classList.toggle('is-saved', key === 'game.saved' || key === 'game.wall');
 }
 
 // GOAL: 14 short lines burst out of the ball and fade (0.5s), then are removed.
@@ -646,6 +931,7 @@ function shoot(corner, flung = false) {
       flipIn(resultEl);
       playSound('thud');
     }
+    countStreak(isGoal);   // hat-trick / the wall / best streak (section 21)
     scoreYouEl.textContent = score.you;
     scoreKeeperEl.textContent = score.keeper;
     busy = false;
@@ -660,6 +946,8 @@ document.getElementById('reset').addEventListener('click', () => {
   score.you = 0;
   score.keeper = 0;
   history.length = 0;
+  streak.goals = 0;
+  streak.saves = 0;
   scoreYouEl.textContent = '0';
   scoreKeeperEl.textContent = '0';
   showResult('game.ready');
@@ -755,6 +1043,11 @@ const SOUNDS = {
     noise.connect(filter);
     filter.connect(volume(ctx, 0.06, length, 0.18));
     noise.start();
+  },
+  // Kick: a short, soft knock (a low tone that drops fast)
+  kick(ctx) {
+    const osc = tone(ctx, 'triangle', 220, 0.09, volume(ctx, 0.1, 0.09, 0.002));
+    osc.frequency.exponentialRampToValueAtTime(70, ctx.currentTime + 0.09);
   },
   // Soft low thud for a save: a deep tone that drops in pitch
   thud(ctx) {
@@ -1017,32 +1310,33 @@ ballHandle.addEventListener('pointercancel', () => {
 
 // a) Pull a pitch player a little (max about 40px); let go and it springs back.
 //    Mouse only, so on phones a swipe over the pitch still scrolls the page.
+//    One listener for the whole pitch, so it keeps working after substitutions.
 function setUpRubberBand() {
-  document.querySelectorAll('.players .player').forEach((player) => {
-    let start = null;
-    player.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'touch') return;
-      start = { x: event.clientX, y: event.clientY };
-      player.setPointerCapture(event.pointerId);
-      gsap.killTweensOf(player);
-    });
-    player.addEventListener('pointermove', (event) => {
-      if (!start) return;
-      const dx = event.clientX - start.x;
-      const dy = event.clientY - start.y;
-      const distance = Math.hypot(dx, dy) || 1;
-      // tanh() grows fast at first, then flattens out near 1: it feels heavier the further you pull
-      const pull = 40 * Math.tanh(distance / 60);
-      gsap.set(player, { x: (dx / distance) * pull, y: (dy / distance) * pull });
-    });
-    const letGo = () => {
-      if (!start) return;
-      start = null;
-      gsap.to(player, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1.1, 0.4)', clearProps: 'transform' });
-    };
-    player.addEventListener('pointerup', letGo);
-    player.addEventListener('pointercancel', letGo);
+  const pitch = document.querySelector('.players');
+  let band = null;   // { player, x, y } while pulling
+  pitch.addEventListener('pointerdown', (event) => {
+    const player = event.target.closest('.player');
+    if (!player || event.pointerType !== 'mouse') return;
+    band = { player, x: event.clientX, y: event.clientY };
+    player.setPointerCapture(event.pointerId);
+    gsap.killTweensOf(player);
   });
+  pitch.addEventListener('pointermove', (event) => {
+    if (!band) return;
+    const dx = event.clientX - band.x;
+    const dy = event.clientY - band.y;
+    const distance = Math.hypot(dx, dy) || 1;
+    // tanh() grows fast at first, then flattens out near 1: it feels heavier the further you pull
+    const pull = 40 * Math.tanh(distance / 60);
+    gsap.set(band.player, { x: (dx / distance) * pull, y: (dy / distance) * pull });
+  });
+  const letGo = () => {
+    if (!band) return;
+    gsap.to(band.player, { x: 0, y: 0, duration: 0.6, ease: 'elastic.out(1.1, 0.4)', clearProps: 'transform' });
+    band = null;
+  };
+  pitch.addEventListener('pointerup', letGo);
+  pitch.addEventListener('pointercancel', letGo);
 }
 
 // b) Kinetic type: the FULL TIME letters settle into place as you scroll to the
@@ -1085,6 +1379,414 @@ function splitWordmark() {
 }
 
 
+/* ---------- 18. Kick the ball (hero) ---------- */
+// The ball on the hero pitch can be kicked: click or tap it (it flies away from where you
+// hit it), drag and let go (the speed of your drag is the speed of the kick), or focus it
+// and use the arrow keys. It slows down over about 1.5s and bounces off the lines.
+// Into a goal = GOAL! on the LED timer. After 4s at rest it goes back to the centre spot.
+// The animation loop only runs while the ball moves.
+
+const pitchSvg = document.querySelector('.pitch');
+const pitchStage = document.querySelector('.pitch-stage');
+const pitchBall = document.getElementById('pitch-ball');
+const kickBtn = document.getElementById('kick-ball');
+const kickHint = document.querySelector('.kick-hint');
+const KICK_KEY = 'matchday-kicked';
+
+// All in the pitch's own units (the SVG viewBox): the field is 1050 x 680, the ball's radius 17
+const SPOT = { x: 525, y: 340 };
+const R = 17;
+const GOAL_TOP = 303.4;
+const GOAL_BOTTOM = 376.6;
+const FRICTION = 3.6;     // how fast it slows down: from a firm kick to standstill in about 1.5s
+const MAX_SPEED = 2600;   // units per second
+
+const kick = { x: SPOT.x, y: SPOT.y, vx: 0, vy: 0, turn: 0, inGoal: false, frame: 0, last: 0, restTimer: 0 };
+let pitchScale = 1;       // screen pixels per pitch unit
+
+// Draws the ball where it is, and keeps the invisible button on top of it
+function placeBall() {
+  pitchBall.setAttribute('transform',
+    `translate(${kick.x - SPOT.x} ${kick.y - SPOT.y}) rotate(${kick.turn} ${SPOT.x} ${SPOT.y})`);
+  // The viewBox starts at -30, -10
+  kickBtn.style.transform = `translate(${(kick.x + 30) * pitchScale}px, ${(kick.y + 10) * pitchScale}px)`;
+}
+new ResizeObserver(() => {
+  pitchScale = pitchSvg.clientWidth / 1110;
+  placeBall();
+}).observe(pitchSvg);
+
+// One small step of the physics (dt in seconds). Returns true while the ball still moves.
+function kickStep(dt) {
+  kick.x += kick.vx * dt;
+  kick.y += kick.vy * dt;
+  kick.turn += (kick.vx * dt) / R * (180 / Math.PI);   // rolling: it turns as far as it travels
+
+  // Over the goal line, between the posts = GOAL. The net stops it.
+  const betweenPosts = kick.y > GOAL_TOP && kick.y < GOAL_BOTTOM;
+  if (!kick.inGoal && betweenPosts && (kick.x < 0 || kick.x > 1050)) {
+    kick.inGoal = true;
+    kick.x = kick.x < 0 ? -3 : 1053;
+    kick.vx = 0;
+    kick.vy = 0;
+    scoreGoal(kick.x < 0 ? 'left' : 'right');
+    return false;
+  }
+  // Bounce off the outer lines (losing a bit of speed)
+  if (kick.x < R) { kick.x = R + (R - kick.x); kick.vx = Math.abs(kick.vx) * 0.7; }
+  if (kick.x > 1050 - R) { kick.x = 1050 - R - (kick.x - (1050 - R)); kick.vx = -Math.abs(kick.vx) * 0.7; }
+  if (kick.y < R) { kick.y = R + (R - kick.y); kick.vy = Math.abs(kick.vy) * 0.7; }
+  if (kick.y > 680 - R) { kick.y = 680 - R - (kick.y - (680 - R)); kick.vy = -Math.abs(kick.vy) * 0.7; }
+
+  // Friction: the speed shrinks by the same share every moment, so it glides to a stop
+  const slow = Math.exp(-FRICTION * dt);
+  kick.vx *= slow;
+  kick.vy *= slow;
+  if (Math.hypot(kick.vx, kick.vy) < 8) { kick.vx = 0; kick.vy = 0; return false; }
+  return true;
+}
+
+function kickLoop(now) {
+  const dt = Math.min((now - kick.last) / 1000, 0.05);   // after a hiccup, don't jump far
+  kick.last = now;
+  const moving = kickStep(dt);
+  placeBall();
+  if (moving) kick.frame = requestAnimationFrame(kickLoop);
+  else ballStopped();
+}
+
+// Gives the ball a push (units per second) and starts the loop if it isn't running
+function kickBall(vx, vy) {
+  if (kick.inGoal) return;
+  clearTimeout(kick.restTimer);
+  const speed = Math.hypot(kick.vx + vx, kick.vy + vy);
+  const limit = speed > MAX_SPEED ? MAX_SPEED / speed : 1;
+  kick.vx = (kick.vx + vx) * limit;
+  kick.vy = (kick.vy + vy) * limit;
+  playSound('kick');
+  hideKickHint();
+
+  if (reduceMotion) {
+    // No animation: work out where it would stop and put it straight there
+    let steps = 0;
+    while (kickStep(1 / 60) && steps < 600) steps += 1;
+    placeBall();
+    ballStopped();
+    return;
+  }
+  if (!kick.frame) {
+    kick.last = performance.now();
+    kick.frame = requestAnimationFrame(kickLoop);
+  }
+}
+
+// At rest: after 4s it goes back to the centre spot (gliding 0.6s, or jumping with reduced motion)
+function ballStopped() {
+  kick.frame = 0;
+  clearTimeout(kick.restTimer);
+  kick.restTimer = setTimeout(() => {
+    const from = { x: kick.x, y: kick.y, turn: kick.turn };
+    const done = () => {
+      Object.assign(kick, { x: SPOT.x, y: SPOT.y, turn: 0, inGoal: false });
+      placeBall();
+    };
+    if (reduceMotion) { done(); return; }
+    const start = performance.now();
+    const glide = (now) => {
+      const p = Math.min((now - start) / 600, 1);
+      const ease = 1 - Math.pow(1 - p, 3);   // fast at first, gentle at the end
+      kick.x = from.x + (SPOT.x - from.x) * ease;
+      kick.y = from.y + (SPOT.y - from.y) * ease;
+      kick.turn = from.turn * (1 - ease);
+      placeBall();
+      if (kick.frame) return;               // kicked again on the way back
+      if (p < 1) requestAnimationFrame(glide);
+      else done();
+    };
+    requestAnimationFrame(glide);
+  }, 4000);
+}
+
+// GOAL! The net ripples, the LED timer flashes and (with sound on) the crowd cheers
+function scoreGoal(side) {
+  document.querySelectorAll(`.goal-net--${side}`).forEach((net) => {
+    net.classList.remove('is-hit');
+    void net.getBBox();   // restart the animation
+    net.classList.add('is-hit');
+    setTimeout(() => net.classList.remove('is-hit'), 1200);
+  });
+  flashLed('led.goal', 1200);
+  playSound('cheer');
+}
+
+// The LED timer shows a word for a while, then goes back to counting
+let ledLockedUntil = 0;
+function flashLed(key, ms) {
+  ledLockedUntil = performance.now() + ms;
+  matchTimeEl.textContent = t(key);
+  matchTimeEl.classList.remove('is-goal');
+  void matchTimeEl.offsetWidth;
+  matchTimeEl.classList.add('is-goal');
+  setTimeout(() => {
+    matchTimeEl.classList.remove('is-goal');
+    updateMatchTime();
+  }, ms);
+}
+
+// First-visit hint, remembered on this device
+function hideKickHint() {
+  if (kickHint.classList.contains('is-gone')) return;
+  kickHint.classList.add('is-gone');
+  localStorage.setItem(KICK_KEY, '1');
+}
+if (localStorage.getItem(KICK_KEY)) kickHint.classList.add('is-gone');
+
+// Mouse and touch: remember the last moments of the drag to know how fast it was
+let kickDrag = null;
+kickBtn.addEventListener('pointerdown', (event) => {
+  if (event.button > 0) return;
+  kickBtn.setPointerCapture(event.pointerId);
+  kickDrag = { points: [{ x: event.clientX, y: event.clientY, time: event.timeStamp }], startX: event.clientX, startY: event.clientY };
+});
+kickBtn.addEventListener('pointermove', (event) => {
+  if (!kickDrag) return;
+  kickDrag.points.push({ x: event.clientX, y: event.clientY, time: event.timeStamp });
+  if (kickDrag.points.length > 8) kickDrag.points.shift();
+});
+kickBtn.addEventListener('pointerup', (event) => {
+  if (!kickDrag) return;
+  const drag = kickDrag;
+  kickDrag = null;
+  const moved = Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY);
+  if (moved < 6) {
+    // A click or tap: the ball flies away from the side you hit it on
+    const box = kickBtn.getBoundingClientRect();
+    let dx = box.left + box.width / 2 - event.clientX;
+    let dy = box.top + box.height / 2 - event.clientY;
+    if (Math.hypot(dx, dy) < 3) { const a = Math.random() * Math.PI * 2; dx = Math.cos(a); dy = Math.sin(a); }
+    const len = Math.hypot(dx, dy);
+    kickBall((dx / len) * 1300, (dy / len) * 1300);
+    return;
+  }
+  // A drag: speed = distance of the last ~100ms of the drag / its time
+  const last = drag.points[drag.points.length - 1];
+  const first = drag.points.find((p) => last.time - p.time < 100) || drag.points[0];
+  const ms = Math.max(last.time - first.time, 16);
+  const toUnits = 1000 / pitchScale / ms;   // pixels per ms -> pitch units per second
+  kickBall((last.x - first.x) * toUnits * 1.2, (last.y - first.y) * toUnits * 1.2);
+});
+kickBtn.addEventListener('pointercancel', () => { kickDrag = null; });
+
+// Keyboard: Enter or Space kicks it somewhere, the arrow keys kick it that way
+kickBtn.addEventListener('click', (event) => {
+  if (event.detail !== 0) return;   // mouse and touch are handled above
+  const a = Math.random() * Math.PI * 2;
+  kickBall(Math.cos(a) * 1300, Math.sin(a) * 1300);
+});
+const ARROW_KICKS = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+kickBtn.addEventListener('keydown', (event) => {
+  const dir = ARROW_KICKS[event.key];
+  if (!dir) return;
+  event.preventDefault();   // don't scroll the page
+  kickBall(dir[0] * 1000, dir[1] * 1000);
+});
+
+
+/* ---------- 19. Player card ---------- */
+// Click, tap, Enter or the C key flips it (CSS turns it in 0.6s). On desktop it tilts
+// towards the mouse (max 12 degrees) and a shine stripe follows the mouse.
+
+const pcard = document.querySelector('.pcard');
+const pcardFront = pcard.querySelector('.pcard__front');
+const pcardBack = pcard.querySelector('.pcard__back');
+
+function flipCard() {
+  const toBack = !pcard.classList.contains('is-flipped');
+  pcard.classList.toggle('is-flipped', toBack);
+  // Only the side you can see can be clicked or reached with Tab
+  pcardBack.inert = !toBack;
+  pcardFront.inert = toBack;
+  (toBack ? pcardBack.querySelector('.pcard__flipback') : pcardFront).focus({ preventScroll: true });
+  playSound('click');
+}
+pcardFront.addEventListener('click', flipCard);
+pcard.querySelector('.pcard__flipback').addEventListener('click', flipCard);
+
+function setUpCardTilt() {
+  const tilt = makeGlider([pcard], ['rotationX', 'rotationY'], 0.3);
+  pcard.addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    const box = pcard.getBoundingClientRect();
+    const px = (event.clientX - box.left) / box.width - 0.5;   // -0.5 to 0.5
+    const py = (event.clientY - box.top) / box.height - 0.5;
+    tilt.move([-py * 24, px * 24]);                              // 0.5 x 24 = 12 degrees at the edges
+    pcard.style.setProperty('--sx', `${(px + 0.5) * 100}%`);
+    pcard.classList.add('is-tilting');
+  });
+  pcard.addEventListener('pointerleave', () => {
+    tilt.release({ rotationX: 0, rotationY: 0, duration: 0.5, ease: 'power3.out' });
+    pcard.classList.remove('is-tilting');
+  });
+}
+
+
+/* ---------- 20. Trophy cabinet ---------- */
+// Click or Enter: the trophy spins once (0.6s) and its plaque opens under the shelf.
+
+document.querySelectorAll('.cab-trophy').forEach((trophy) => {
+  trophy.addEventListener('click', () => {
+    const open = trophy.getAttribute('aria-expanded') !== 'true';
+    // Only one plaque open at a time
+    document.querySelectorAll('.cab-trophy').forEach((other) => {
+      other.setAttribute('aria-expanded', String(other === trophy && open));
+      document.getElementById(other.getAttribute('aria-controls')).hidden = !(other === trophy && open);
+    });
+    playSound('click');
+    if (!open || reduceMotion) return;
+    trophy.querySelector('.cab-trophy__icon').animate(
+      [{ transform: 'rotateY(0)' }, { transform: 'rotateY(360deg)' }],
+      { duration: 600, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    document.getElementById(trophy.getAttribute('aria-controls')).animate(
+      [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }],
+      { duration: 250, easing: 'ease-out' });
+  });
+});
+
+
+/* ---------- 21. Rewards: confetti, streaks, easter eggs ---------- */
+
+// Confetti: small squares fall from the top (1.5s each), then are removed.
+// colours = names of CSS colours (e.g. '--hl'), so they follow the theme.
+const confettiLayer = document.querySelector('.confetti');
+function confetti(colours, count = 40, spread = 200) {
+  if (reduceMotion || !Element.prototype.animate) return;
+  const values = colours.map(cssColor);
+  const height = window.innerHeight;
+  for (let i = 0; i < count; i += 1) {
+    const piece = document.createElement('i');
+    piece.style.left = `${Math.random() * 100}%`;
+    piece.style.background = values[i % values.length];
+    confettiLayer.append(piece);
+    const drift = (Math.random() - 0.5) * 160;
+    const spin = (Math.random() - 0.5) * 720;
+    piece.animate([
+      { transform: 'translate(0, 0) rotate(0deg)', opacity: 1 },
+      { transform: `translate(${drift}px, ${height + 24}px) rotate(${spin}deg)`, opacity: 0.8 }
+    ], { duration: 1500, delay: Math.random() * spread, easing: 'cubic-bezier(.3, .2, .6, 1)', fill: 'backwards' })
+      .onfinish = () => piece.remove();
+  }
+}
+
+// Penalty streaks: 3 goals in a row = HAT-TRICK, 3 saves in a row = THE WALL.
+// The best run of goals is saved on this device.
+const BEST_KEY = 'matchday-best-streak';
+const bestStreakEl = document.getElementById('best-streak');
+const streak = { goals: 0, saves: 0, best: Number(localStorage.getItem(BEST_KEY)) || 0 };
+bestStreakEl.textContent = streak.best;
+
+function countStreak(isGoal) {
+  if (isGoal) {
+    streak.goals += 1;
+    streak.saves = 0;
+    if (streak.goals > streak.best) {
+      streak.best = streak.goals;
+      bestStreakEl.textContent = streak.best;
+      localStorage.setItem(BEST_KEY, String(streak.best));
+    }
+    if (streak.goals % 3 === 0) {
+      showResult('game.hattrick');
+      confetti(['--hl', '--accent', '--white']);
+    }
+  } else {
+    streak.saves += 1;
+    streak.goals = 0;
+    if (streak.saves % 3 === 0) {
+      showResult('game.wall');
+      keeperJump();
+    }
+  }
+}
+
+// THE WALL: the keeper jumps for joy (CSS translate, so it adds to GSAP's dive)
+function keeperJump() {
+  if (reduceMotion) return;
+  keeper.animate([{ translate: '0 0' }, { translate: '0 -22px' }, { translate: '0 0' }],
+    { duration: 500, easing: 'ease-out', delay: 150 });
+}
+
+// Easter eggs (not in the ? list). Type "forza inter" or "lautaro" anywhere,
+// or click the ED badge 5 times fast. Letters that are part of a secret word
+// don't trigger the shortcuts (the i in "inter" won't open Instagram).
+const EGGS = {
+  'forza inter': () => {
+    flashLed('led.forza', 3000);
+    confetti(['--inter-blue', '--inter-black'], 70, 1500);   // falls for about 3s
+  },
+  lautaro: () => {
+    const ten = lineup.querySelector('.player[data-num="10"]');
+    showPlayerNote(ten);
+    if (!reduceMotion) {
+      ten.querySelector('.player__shirt').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }],
+        { duration: 600, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+    }
+  }
+};
+let typed = '';
+let pendingL = 0;   // the L shortcut waits a moment: "l" could be the start of "lautaro"
+
+// Returns true when the key belongs to a secret word (so it is not a shortcut)
+function trackEasterEggs(event) {
+  const key = event.key.toLowerCase();
+  if (key.length !== 1) return false;
+  if (pendingL && key === 'a') { clearTimeout(pendingL); pendingL = 0; }
+  typed = (typed + key).slice(-12);
+  const word = Object.keys(EGGS).find((w) => typed.endsWith(w));
+  if (word) {
+    typed = '';
+    EGGS[word]();
+    return true;
+  }
+  // Part of a word: the end of what was typed is the start of a secret word (2+ letters)
+  const inWord = Object.keys(EGGS).some((w) => {
+    for (let n = Math.min(w.length - 1, typed.length); n >= 2; n -= 1) {
+      if (typed.endsWith(w.slice(0, n))) return true;
+    }
+    return false;
+  });
+  if (inWord && key === ' ') event.preventDefault();   // the space in "forza inter" must not scroll
+  return inWord;
+}
+
+// Five quick clicks on the ED badge: a stadium wave runs along the nav (0.3s)
+const badge = document.querySelector('.nav__badge');
+let badgeClicks = [];
+badge.addEventListener('click', () => {
+  const now = performance.now();
+  badgeClicks = badgeClicks.filter((time) => now - time < 1500);
+  badgeClicks.push(now);
+  if (badgeClicks.length < 5) return;
+  badgeClicks = [];
+  if (reduceMotion) return;
+  [badge, ...document.querySelectorAll('.nav__links li, .theme-btn, .lang, .sound')].forEach((el, i) => {
+    el.animate([{ transform: 'none' }, { transform: 'translateY(-8px)' }, { transform: 'none' }],
+      { duration: 300, delay: i * 40, easing: 'ease-in-out' });
+  });
+});
+
+
+/* ---------- 22. Section numbers drawn as outlines ---------- */
+// The big 01, 02 ... become SVG text, so their outline can draw itself in (section 15).
+function setUpSectionNumbers() {
+  const sections = document.querySelectorAll('main > section:not([hidden]):not(#top)');
+  sections.forEach((section, i) => {
+    const num = section.querySelector('.section__num');
+    if (!num) return;
+    num.innerHTML = `<svg aria-hidden="true"><text x="0" y=".74em">${String(i + 1).padStart(2, '0')}</text></svg>`;
+    num.classList.add('has-svg');
+  });
+}
+
+
 /* ---------- Start up ---------- */
 // The intro words fade in on the first load only (not again when switching language)
 if (!reduceMotion) {
@@ -1096,6 +1798,7 @@ setShortcuts(shortcutsOn);
 setSound(soundOn);
 initTheme();
 setUpScreenshots();
+setUpSectionNumbers();
 if (finePointer && !reduceMotion) {
   setUpSpotlightCards();
   whenIdle(() => { dotGrid = setUpDotGrid(); });
@@ -1186,7 +1889,7 @@ function setUpScrollEffects() {
 
   // Gentle fade-up for blocks
   gsap.utils.toArray('[data-reveal]').forEach((el) => {
-    gsap.from(el, { opacity: 0, y: 16, duration: 0.5, ease: 'power2.out', scrollTrigger: once(el) });
+    gsap.from(el, { opacity: 0, y: 60, scale: 0.97, duration: 0.6, ease: 'power3.out', scrollTrigger: once(el) });
   });
 
   // Timeline cards slide in from the rail side.
@@ -1201,11 +1904,22 @@ function setUpScrollEffects() {
     scrollTrigger: once('.lineup__pitch', 'top 75%')
   });
 
-  // Medals pop in one by one
-  gsap.from('.trophy', {
-    opacity: 0, scale: 0.9, duration: 0.4, ease: 'back.out(1.6)', stagger: 0.12,
-    scrollTrigger: once('.trophies')
+  // Section numbers: the outline draws itself in (one long dash that slides into place)
+  gsap.utils.toArray('.section__num text').forEach((text) => {
+    gsap.fromTo(text, { strokeDasharray: 1200, strokeDashoffset: 1200 },
+      { strokeDashoffset: 0, duration: 0.6, ease: 'power2.out', scrollTrigger: once(text.closest('.section__head')) });
   });
+
+  // Player card: drops in and spins once (0.9s, the one animation allowed to be longer)
+  gsap.from('.pcard', {
+    y: -80, rotationY: -360, opacity: 0, duration: 0.9, ease: 'power3.out',
+    scrollTrigger: once('.pcard-stage', 'top 80%')
+  });
+
+  // Trophy cabinet: the trophies light up from left to right
+  gsap.fromTo('.cab-trophy', { opacity: 0.25, filter: 'grayscale(1)' },
+    { opacity: 1, filter: 'grayscale(0)', duration: 0.5, ease: 'power2.out', stagger: 0.15, clearProps: 'filter',
+      scrollTrigger: once('.cabinet') });
 
   // Python console: each line types in (a clip opens left to right), 6 lines in about 1.3s
   const lines = gsap.utils.toArray('.console__line');
@@ -1220,6 +1934,8 @@ function setUpScrollEffects() {
   const railBall = document.querySelector('.timeline__ball');
   gsap.to(railBall, {
     y: () => rail.offsetHeight - railBall.offsetHeight,
+    // and turns as it rolls: distance / its outline (circumference) = number of turns
+    rotation: () => ((rail.offsetHeight - railBall.offsetHeight) / (Math.PI * railBall.offsetWidth)) * 360,
     ease: 'none',
     scrollTrigger: {
       trigger: '.timeline', start: 'top 65%', end: 'bottom 65%',
@@ -1233,8 +1949,7 @@ function setUpScrollEffects() {
       y, ease: 'none',
       scrollTrigger: { trigger: '.hero', start: 'top top', end: 'bottom top', scrub: true }
     });
-    parallax('.pitch', 30);
-    parallax('.beams', 15);
+    parallax('.pitch-stage', 30);   // the whole stage, so the kickable ball stays under its button
     parallax('.led', -10);
   }
 
@@ -1251,6 +1966,7 @@ function startGsapEffects() {
     setUpCursorAndSpotlight();
     setUpTilt();
     setUpMagnet();
+    setUpCardTilt();
   }
 
   // The scroll animations (ScrollTrigger) are only needed once the visitor scrolls,
@@ -1275,7 +1991,7 @@ function loadGsap() {
     .catch(() => document.documentElement.classList.remove('motion'));  // no GSAP: show everything
 }
 
-if (!reduceMotion) setUpScramble();   // plain JavaScript
+if (!reduceMotion) setUpScramble();   // plain browser code
 if (document.readyState === 'complete') loadGsap();
 else window.addEventListener('load', loadGsap);
 
@@ -1336,7 +2052,7 @@ function setUpCursorAndSpotlight() {
 // a) Spotlight cards: CSS draws a soft light at --mx / --my; here we tell it where the
 //    mouse is inside the card (in pixels from the card's top-left corner).
 function setUpSpotlightCards() {
-  document.querySelectorAll('.card, .event__body, .trophy, .game').forEach((card) => {
+  document.querySelectorAll('.event__body, .game').forEach((card) => {
     card.addEventListener('pointermove', (event) => {
       const box = card.getBoundingClientRect();
       card.style.setProperty('--mx', `${event.clientX - box.left}px`);
