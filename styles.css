@@ -46,7 +46,8 @@ html[data-theme="day"] {
   --link: #1f4fd1;
   --hl: #1f4fd1;
   --hl-glow: none;
-  --red: #ad3320;                    /* the brief said #c23a26: only 4.18:1 on the game box, so darkened */
+  --red: #ad3320;
+  --gold: #9a7420;                    /* the brief said #c23a26: only 4.18:1 on the game box, so darkened */
   --line-soft: rgba(21, 21, 21, .14);
   --pitch-stroke: rgba(21, 21, 21, .78);
   --shadow: 0 1px 2px rgba(21, 21, 21, .06), 0 8px 24px rgba(21, 21, 21, .08);
@@ -74,6 +75,7 @@ html[data-theme="night"] {
   --hl: #c6f432;
   --hl-glow: 0 0 6px rgba(198, 244, 50, .55);
   --red: #ff5a5f;
+  --gold: #e2bd5a;
   --line-soft: rgba(143, 152, 171, .18);
   --pitch-stroke: rgba(34, 211, 238, .8);
   --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .45);
@@ -818,9 +820,23 @@ html[data-theme="day"] .mesh { display: none; }
 
 /* Starting state for the draw-in, only when motion is allowed.
    GSAP then animates the offset to 0. */
-.motion .pitch .pitch-line { stroke-dasharray: 1; stroke-dashoffset: 1; }
-.motion .pitch-spot,
-.motion .pitch-ball { opacity: 0; }
+/* HERO INTRO (first visit in a browser session, see main.js section 23):
+   lines draw in, the ball rolls in, the timer boots, then the name slides up. 1.6s. */
+.intro .pitch .pitch-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: line-draw .6s var(--ease) forwards; }
+.intro .pitch-spot { opacity: 0; animation: fade-in .3s .5s forwards; }
+.intro .pitch-ball { opacity: 0; }
+.intro .hero__name { animation: name-up .6s 1s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes line-draw { to { stroke-dashoffset: 0; } }
+@keyframes fade-in { to { opacity: 1; } }
+@keyframes name-up {
+  from { transform: translateY(48px); opacity: 0; clip-path: inset(0 0 100% 0); }
+  to { transform: none; opacity: 1; clip-path: inset(-20% 0 -20% 0); }
+}
+/* Any click, key or scroll: everything jumps to the end */
+.intro.intro-skip .pitch .pitch-line,
+.intro.intro-skip .pitch-spot,
+.intro.intro-skip .hero__name { animation: none; stroke-dashoffset: 0; opacity: 1; clip-path: none; transform: none; }
+.intro.intro-skip .pitch-ball { opacity: 1; }
 
 /* Switch (used by Floodlights and the shortcuts on/off) */
 .switch {
@@ -900,7 +916,29 @@ html[data-theme="day"] .mesh { display: none; }
   top: 0;
   bottom: 0;
   width: 1px;
+}
+.timeline__rail::before {
+  content: "";
+  position: absolute;
+  inset: 0;
   background: color-mix(in srgb, var(--accent) 35%, transparent);
+  transform-origin: top;
+  transform: scaleY(var(--draw, 1));
+}
+.timeline__trail {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  z-index: -1;
+  width: 3px;
+  height: 64px;
+  margin-left: -1.5px;
+  border-radius: 2px;
+  background: linear-gradient(transparent, var(--hl));
+  transform-origin: bottom;
+  transform: scaleY(0);
+  opacity: .8;
+  pointer-events: none;
 }
 .timeline__ball {
   position: absolute;
@@ -1479,34 +1517,6 @@ html[data-theme="day"] .mesh { display: none; }
 .subboard__side--in .subboard__num { color: var(--hl); text-shadow: var(--hl-glow); }
 .subboard__side .label { font-size: 11px; }
 
-/* Skills marquee: full width, edge to edge. The track holds two copies and moves by half its width. */
-.marquee {
-  margin-top: var(--s-8);
-  margin-inline: calc(50% - 50vw);
-  padding: 14px 0;
-  border-top: 1px solid var(--line-soft);
-  border-bottom: 1px solid var(--line-soft);
-  overflow: hidden;
-}
-.marquee__track {
-  display: flex;
-  width: max-content;
-  animation: marquee 40s linear infinite;
-}
-.marquee:hover .marquee__track { animation-play-state: paused; }
-.marquee__list {
-  display: flex;
-  gap: 40px;
-  padding-right: 40px;
-  font-family: var(--mono);
-  font-size: .875rem;
-  letter-spacing: .1em;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.marquee__list li::after { content: "·"; margin-left: 40px; color: var(--accent); }
-@keyframes marquee { to { transform: translateX(-50%); } }
-
 /* ---------- 15. Cards (one look for every card on the site) ---------- */
 .event__body,
 .game,
@@ -1528,263 +1538,403 @@ html[data-theme="day"] .mesh { display: none; }
 }
 .status-dot--hl { background: var(--hl); box-shadow: var(--hl-glow); }
 
-/* ---------- 15b. Player card ----------
-   A trading card in HTML/CSS/SVG. .pcard tilts (main.js), .pcard__inner flips. */
-.pcard-stage {
-  display: grid;
-  place-items: center;
-  perspective: 1000px;
-}
-.pcard {
-  position: relative;
-  width: 340px;
-  height: 480px;
-  transform-style: preserve-3d;
-}
-.pcard__inner {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  transform-style: preserve-3d;
-  transition: transform .6s var(--ease);
-}
-.pcard.is-flipped .pcard__inner { transform: rotateY(180deg); }
-.pcard__face {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  padding: var(--s-5);
-  border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
-  border-radius: var(--r-lg);
-  /* Card stock: a soft two-tone gradient, with an inner frame line */
-  background:
-    linear-gradient(160deg, var(--surface-2), var(--surface) 60%);
-  box-shadow: var(--edge), var(--shadow), inset 0 0 0 6px var(--surface), inset 0 0 0 7px var(--line-soft);
-  color: var(--text);
-  text-align: left;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-}
-.pcard__front { align-items: stretch; cursor: pointer; font: inherit; }
-.pcard__back { transform: rotateY(180deg); gap: var(--s-4); }
-.pcard__face:focus-visible { outline: 2px solid var(--hl); outline-offset: 4px; }
-
-.pcard__top { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s-2); padding: 6px 0 0 6px; }
-.pcard__pos { font-family: var(--mono); font-size: 1.125rem; font-weight: 700; letter-spacing: .08em; line-height: 1; }
-.pcard__flag { width: 36px; height: 26px; border-radius: 2px; }
-.flag__field { fill: var(--kosovo-blue); }
-.flag__map { fill: var(--kosovo-gold); }
-.flag__stars { fill: var(--white); }
-
-.pcard__shirt {
-  width: 150px;
-  height: 150px;
-  margin: -34px auto 0;
-  overflow: visible;
-}
-.pcard__shirt path { fill: none; stroke: var(--accent); stroke-width: .9; stroke-linejoin: round; }
-.pcard__shirt text {
-  font-family: var(--sans);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: -.02em;
-  fill: var(--hl);
-  text-anchor: middle;
-  dominant-baseline: central;
-}
-.pcard__name {
-  margin-top: var(--s-2);
-  font-size: 1.75rem;
-  font-weight: 700;
-  letter-spacing: -.02em;
-  line-height: 1;
-  text-align: center;
-}
-.pcard__since {
-  margin-top: 6px;
+/* Status chip (under the locker) */
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: 8px 12px;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: .04em;
-  color: var(--muted);
-  text-align: center;
-}
-.pcard__facts {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--s-2);
-  margin-top: var(--s-5);
-  padding-top: var(--s-4);
-  border-top: 1px solid var(--line-soft);
-  text-align: center;
-}
-.pcard__fact { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.pcard__fact .label { font-size: 11px; }
-.pcard__v { font-weight: 700; font-size: 1rem; overflow-wrap: anywhere; }
-.pcard__status {
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
-  margin-top: auto;
-  align-self: center;
-  padding: 6px 10px;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-sm);
-  background: var(--bg);
-  font-family: var(--mono);
-  font-size: 12px;
-  letter-spacing: .02em;
-  white-space: nowrap;
 }
 
-.pcard__title { font-size: 1.375rem; font-weight: 700; letter-spacing: -.01em; padding: 6px 0 0 6px; }
-.pcard__report { display: grid; gap: var(--s-3); padding-left: 6px; }
-.pcard__report dt { font-size: 11px; }
-.pcard__report dd { margin: 2px 0 0; font-weight: 600; line-height: 1.35; }
-.pcard__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-3); margin-top: auto; }
-.pcard__flipback {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 44px;
-  padding: 0 6px;
-  border: 0;
-  background: none;
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: .8125rem;
-  cursor: pointer;
-}
-.pcard__flipback svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-
-/* Holographic shine (desktop): a soft stripe that follows the mouse.
-   Multiply by day (darkens a little), screen by night (lights up a little). */
-.pcard__shine {
-  position: absolute;
-  inset: 0;
-  border-radius: var(--r-lg);
-  pointer-events: none;
-  background: linear-gradient(105deg,
-    transparent 30%,
-    color-mix(in srgb, var(--accent) 22%, transparent) 45%,
-    color-mix(in srgb, var(--hl) 22%, transparent) 55%,
-    transparent 70%) var(--sx, 50%) 0 / 250% 100% no-repeat;
-  mix-blend-mode: multiply;
-  opacity: 0;
-  transform: translateZ(1px);
-  transition: opacity .3s var(--ease);
-}
-html[data-theme="night"] .pcard__shine { mix-blend-mode: screen; }
-.pcard.is-tilting .pcard__shine { opacity: 1; }
-
-/* ---------- 16. Trophy cabinet ----------
-   A glass cabinet: a see-through box, three shelf lines, a highlight along the top. */
-.cabinet {
-  position: relative;
-  max-width: 760px;
-  margin-inline: auto;
-  padding: var(--s-5) var(--s-6) 0;
-  border: 1px solid var(--line-soft);
-  border-radius: var(--r-md);
-  background: color-mix(in srgb, var(--surface) 75%, transparent);
-  box-shadow: var(--edge), var(--shadow);
-  overflow: hidden;
-}
-/* The glass: a highlight along the top edge and a faint diagonal reflection */
-.cabinet::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background:
-    linear-gradient(var(--edge-light, color-mix(in srgb, var(--white) 35%, transparent)), transparent 3px),
-    linear-gradient(115deg, transparent 40%, color-mix(in srgb, var(--white) 6%, transparent) 50%, transparent 60%);
-}
-.cabinet__shelf {
-  position: relative;
-  min-height: 132px;
-  padding-bottom: var(--s-4);
+/* ---------- 15b. Dressing room ----------
+   A line-drawn locker. The doors turn on their hinges (rotateY, perspective 1200px);
+   .is-closed (set by main.js until the locker scrolls into view) shuts them. */
+.locker-stage {
   display: flex;
   flex-direction: column;
-  justify-content: flex-end;
+  align-items: center;
+  gap: var(--s-5);
+  overflow-x: clip;                 /* the open doors may stick out on phones */
+  padding: var(--s-2) 0;
 }
-.cabinet__shelf + .cabinet__shelf { min-height: 96px; }
-/* The shelf itself: a line under the trophies, with a lighter top edge.
-   The plaque opens underneath it. */
-.cabinet__row { position: relative; padding-bottom: 3px; }
-.cabinet__row::after {
-  content: "";
-  position: absolute;
-  left: calc(var(--s-6) * -1);
-  right: calc(var(--s-6) * -1);
-  bottom: 0;
-  height: 3px;
-  background: linear-gradient(color-mix(in srgb, var(--accent) 35%, transparent), color-mix(in srgb, var(--accent) 12%, transparent));
-}
-.cabinet__row { display: flex; justify-content: center; align-items: flex-end; gap: var(--s-6); }
-
-.cab-trophy {
+.locker {
   position: relative;
+  width: min(440px, 100%);
+  perspective: 1200px;
+}
+.locker__plate {
+  width: fit-content;
+  margin: 0 auto var(--s-3);
+  padding: 6px 16px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-sm);
+  background: var(--surface-2);
+  font-family: var(--mono);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: .24em;
+}
+.locker__body {
+  position: relative;
+  aspect-ratio: 440 / 600;
+  transform-style: preserve-3d;
+}
+.locker__inside { position: absolute; inset: 0; width: 100%; height: 100%; }
+.locker__inside * { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.locker__inside rect { fill: var(--surface); }
+/* The light inside: a soft glow from the top, on when the doors open */
+.locker__light {
+  position: absolute;
+  inset: 3px;
+  z-index: 1;
+  border-radius: 6px;
+  background: radial-gradient(ellipse 75% 45% at 50% 0%, color-mix(in srgb, var(--hl) 24%, transparent), transparent 72%);
+  opacity: 1;
+  transition: opacity .8s var(--ease) .35s;
+  pointer-events: none;
+}
+.locker.is-closed .locker__light { opacity: 0; transition-delay: 0s; }
+
+.locker__item {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  z-index: 2;
   display: grid;
   place-items: center;
-  width: 88px;
-  height: 104px;
-  padding: 0;
+  width: var(--w);
+  min-width: 44px;
+  min-height: 44px;
+  padding: 4px;
   border: 0;
+  border-radius: var(--r-sm);
   background: none;
-  color: var(--accent);
+  color: var(--text);
   cursor: pointer;
-  overflow: hidden;
-  transition: translate var(--speed) var(--ease);
+  transform: translate(-50%, -50%);
+  transition: transform .6s var(--ease), opacity .3s var(--ease);
 }
-.cab-trophy__icon {
-  width: 64px;
-  height: 85px;
+.locker__item svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.6;
+  stroke-width: 2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.cab-trophy[aria-expanded="true"] { color: var(--hl); }
-/* Glint: a thin light streak that sweeps across on hover / focus */
-.cab-trophy__glint {
+.locker__item .item-hl { stroke: var(--hl); }
+.scarf-blue { fill: var(--inter-blue); }
+.scarf-black { fill: var(--inter-black); }
+.locker__item--scarf svg { stroke-width: 1.2; transform-origin: 50% 0; }
+.item-cable { transform-box: fill-box; transform-origin: 0 0; }
+.locker__item:focus-visible { outline: 2px solid var(--hl); outline-offset: 4px; }
+/* Hover / focus: a small wiggle (rotate, so it adds to the position transform) */
+.locker__item:hover svg,
+.locker__item:focus-visible svg { animation: wiggle .3s var(--ease); }
+@keyframes wiggle { 25% { rotate: -3deg; } 75% { rotate: 3deg; } }
+/* Idle: the scarf sways and the headphone cable swings, only while the locker is on screen */
+.locker.is-visible .locker__item--scarf svg { animation: sway 4s ease-in-out infinite; }
+.locker.is-visible .item-cable { animation: swing 3s ease-in-out infinite; }
+.locker.is-visible .locker__item--scarf:hover svg { animation: wiggle .3s var(--ease); }
+@keyframes sway { 0%, 100% { rotate: -1.5deg; } 50% { rotate: 1.5deg; } }
+@keyframes swing { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+/* One item out of the locker: main.js moves it to the middle, the rest fade back */
+.locker__item.is-out { z-index: 6; }
+.locker.has-out .locker__item:not(.is-out) { opacity: .25; }
+.locker__caption {
   position: absolute;
-  top: -20%;
-  bottom: -20%;
-  left: 0;
-  width: 18px;
-  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--white) 55%, transparent), transparent);
-  opacity: 0;
-  transform: translateX(-30px) skewX(-18deg);
+  left: 50%;
+  top: 68%;
+  z-index: 7;
+  width: min(300px, 88%);
+  padding: var(--s-3) var(--s-4);
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  box-shadow: var(--edge), var(--shadow);
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  transform: translateX(-50%);
+}
+.locker__caption[hidden] { display: none; }
+
+/* Doors: open by default (so everything works without JavaScript or motion) */
+.locker__door {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 3;
+  width: 50%;
+  pointer-events: none;
+  transition: transform 1s cubic-bezier(.34, 1.25, .5, 1);
+}
+.locker__door svg { display: block; width: 100%; height: 100%; }
+.locker__door rect { fill: var(--surface-2); stroke: var(--accent); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.locker__door path { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-linecap: round; vector-effect: non-scaling-stroke; opacity: .7; }
+.locker__door--left { left: 0; transform-origin: left center; transform: rotateY(-105deg); }
+.locker__door--right { right: 0; transform-origin: right center; transform: rotateY(105deg); }
+.locker.is-closed .locker__door { pointer-events: auto; transform: none; transition-duration: 0s; }
+.locker__handle {
+  position: absolute;
+  top: 46%;
+  width: 4px;
+  height: 44px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.locker__door--left .locker__handle { right: 14px; }
+.locker__door--right .locker__handle { left: 14px; }
+
+/* ---------- 16. Road to the final ----------
+   Desktop: a snake of match cards (row 1: 1-2-3, row 2: 4 under 3, then the next match).
+   Phones: one column with the path on the left. main.js draws the path between them. */
+.road { position: relative; }
+.road__lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   pointer-events: none;
 }
-html[data-theme="day"] .cab-trophy__glint { background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--hl) 30%, transparent), transparent); }
-.cab-trophy:hover, .cab-trophy:focus-visible { translate: 0 -6px; }
-.cab-trophy:hover .cab-trophy__glint,
-.cab-trophy:focus-visible .cab-trophy__glint { animation: glint .6s var(--ease) forwards; }
-@keyframes glint {
-  0% { opacity: 1; transform: translateX(-30px) skewX(-18deg); }
-  100% { opacity: 0; transform: translateX(110px) skewX(-18deg); }
+.road__path {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: .7;
 }
-.cab-trophy:focus-visible { outline: 2px solid var(--hl); outline-offset: 4px; }
-
-/* The plaque under the shelf */
-.plaque {
+.road__list {
   position: relative;
-  z-index: 1;
-  align-self: center;
-  max-width: 420px;
-  margin: var(--s-5) auto var(--s-2);
-  padding: var(--s-3) var(--s-5);
-  border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
-  border-radius: var(--r-sm);
-  background: var(--surface-2);
-  text-align: center;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--s-8) var(--s-7);
+  align-items: start;
 }
-.plaque[hidden] { display: none; }
-.plaque__name { font-weight: 650; }
-.plaque__meta { margin-top: 2px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.match[data-stop="4"] { grid-row: 2; grid-column: 3; }
+.match[data-stop="5"] { grid-row: 2; grid-column: 2; }
+
+.match { position: relative; z-index: 1; perspective: 1000px; }
+.match.is-open { z-index: 3; }
+.match__inner {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform .7s var(--ease);
+}
+/* Until the ball arrives the card shows its back (only when main.js runs the road) */
+.road.is-ready .match:not(.is-won) .match__inner { transform: rotateY(180deg); }
+.match__front {
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--edge), var(--shadow);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.match__back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border: 1px dashed color-mix(in srgb, var(--accent) 60%, transparent);
+  border-radius: var(--r-md);
+  background:
+    repeating-linear-gradient(135deg, var(--line-soft) 0 1px, transparent 1px 10px),
+    var(--surface-2);
+  font-family: var(--mono);
+  font-size: 2rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--muted);
+  transform: rotateY(180deg);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+.match__toggle {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+  padding: var(--s-5) var(--s-5) 60px;
+  border: 0;
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.match__toggle:focus-visible { outline: 2px solid var(--hl); outline-offset: 3px; }
+.match__top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--s-3); width: 100%; }
+.match__date { font-family: var(--mono); font-size: 12px; letter-spacing: .04em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.match__title {
+  margin-top: var(--s-2);
+  font-size: clamp(1.375rem, 1rem + 1vw, 1.75rem);
+  font-weight: 700;
+  letter-spacing: -.02em;
+  line-height: 1.1;
+}
+.match__what { font-size: .9375rem; line-height: 1.4; }
+.match__by { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.match__badge {
+  position: absolute;
+  right: var(--s-4);
+  bottom: var(--s-4);
+  padding: 3px 10px;
+  border: 2px solid var(--hl);
+  border-radius: var(--r-sm);
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  color: var(--hl);
+  text-shadow: var(--hl-glow);
+  transform: rotate(-6deg);
+}
+.road.is-ready .match:not(.is-stamped) .match__badge { opacity: 0; }
+.match.is-stamped .match__badge { animation: stamp .3s var(--ease); }
+@keyframes stamp {
+  from { opacity: 0; transform: scale(1.4) rotate(-14deg); }
+  to { opacity: 1; transform: scale(1) rotate(-6deg); }
+}
+
+/* The gold medal, with a slow glint every few seconds */
+.match__medal {
+  position: relative;
+  display: block;
+  width: 48px;
+  height: 64px;
+  margin-top: var(--s-2);
+  overflow: hidden;
+  color: var(--gold);
+}
+.match__medal svg { width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.match__glint {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: 0;
+  width: 12px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--gold) 80%, var(--white)), transparent);
+  opacity: 0;
+  transform: translateX(-20px) skewX(-18deg);
+  animation: medal-glint 4s ease-in-out infinite;
+}
+@keyframes medal-glint {
+  0%, 78% { opacity: 0; transform: translateX(-20px) skewX(-18deg); }
+  84% { opacity: 1; }
+  100% { opacity: 0; transform: translateX(64px) skewX(-18deg); }
+}
+.match--gold .match__front { border-color: color-mix(in srgb, var(--gold) 55%, transparent); }
+.match .spark { background: var(--gold); }
+
+/* Match stats (open card) */
+.match__stats { padding: 0 var(--s-5) var(--s-5); }
+.match__stats[hidden] { display: none; }
+.match__stats ul { display: grid; gap: 6px; margin-top: var(--s-2); }
+.match__stats li { display: flex; gap: 10px; font-size: .9375rem; line-height: 1.35; }
+.match__stats li::before {
+  content: "";
+  flex-shrink: 0;
+  width: 6px;
+  height: 6px;
+  margin-top: .5em;
+  background: var(--hl);
+}
+.match.is-open .match__front { border-color: var(--accent); }
+
+/* The empty next stop */
+.match--next {
+  display: grid;
+  place-items: center;
+  min-height: 180px;
+  border: 1.5px dashed color-mix(in srgb, var(--accent) 50%, transparent);
+  border-radius: var(--r-md);
+}
+.match__nextlabel { font-family: var(--mono); font-size: .875rem; letter-spacing: .12em; color: var(--muted); }
+
+/* The ball on the path */
+.road__ball {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;   /* above the line, behind the cards (z-index 1): it never covers card text */
+  width: 22px;
+  height: 22px;
+  margin: -11px 0 0 -11px;
+  opacity: 0;
+  pointer-events: none;
+}
+.road.is-ready .road__ball { opacity: 1; }
+.road__ball svg { display: block; width: 100%; height: 100%; }
+.road__ball circle { fill: var(--text); stroke: var(--bg); stroke-width: 2; }
+.road__ball path { fill: var(--bg); }
+
+/* ---------- 16a. LED ad boards (between sections) ---------- */
+.ledstrip {
+  margin-block: var(--s-4);
+  padding: 10px 0;
+  overflow: hidden;
+  border-block: 1px solid var(--line-soft);
+  background:
+    radial-gradient(var(--line-soft) .8px, transparent 1.1px) 0 0 / 3px 3px,
+    var(--surface);
+}
+.ledstrip__track { display: flex; width: max-content; will-change: transform; }
+.ledstrip__track span {
+  padding-right: 2.4em;
+  font-family: var(--mono);
+  font-size: clamp(14px, 1.3vw, 18px);
+  font-weight: 700;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--hl);
+  text-shadow: var(--hl-glow);
+}
+
+/* Footer LED chip: FULL TIME when you reach the bottom */
+.led--chip { display: flex; width: fit-content; margin: var(--s-6) auto 0; }
+
+/* ---------- 16c. Buttons: a fill wipes in from the left, a ripple on click ---------- */
+.btn-wipe { position: relative; isolation: isolate; overflow: hidden; transition: color .3s var(--ease), border-color .3s var(--ease); }
+.btn-wipe::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .3s var(--ease);
+}
+.btn-wipe:hover::before,
+.btn-wipe:focus-visible::before { transform: scaleX(1); }
+.btn-wipe:hover,
+.btn-wipe:focus-visible { color: var(--bg); border-color: var(--accent); }
+.game__reset.btn-wipe { padding: 0 12px; border-radius: var(--r-sm); }
+.ripple {
+  position: absolute;
+  width: 16px;
+  height: 16px;
+  margin: -8px 0 0 -8px;
+  border-radius: 50%;
+  background: currentColor;
+  pointer-events: none;
+}
 
 /* ---------- 16b. Fun extras: confetti, best streak ---------- */
 .confetti { position: fixed; inset: 0; z-index: 90; pointer-events: none; overflow: hidden; }
@@ -2440,6 +2590,14 @@ button:active,
   transition: transform .1s ease-out;
 }
 
+/* ---------- 23c. Small laptops (821-1280px): text and pitch side by side, no overlap ---------- */
+@media (min-width: 821px) and (max-width: 1280px) {
+  .hero__text { grid-column: 1 / 7; }
+  .hero__pitch { grid-column: 7 / 13; }
+  .hero__name { font-size: min(8.4vw, 7.25rem); }
+  .pitch-stage { -webkit-mask-image: none; mask-image: none; }
+}
+
 /* ---------- 24. Tablets and phones (under 820px: one column, in source order) ---------- */
 @media (max-width: 820px) {
   .hero { min-height: 0; }
@@ -2469,6 +2627,10 @@ button:active,
   .lineup__side { grid-column: 1 / -1; grid-row: auto; }
   .lineup__side { margin-top: var(--s-6); }
   .subboard { left: 50%; top: 12%; }
+
+  /* Road to the final: one column, the path runs down the left side */
+  .road__list { grid-template-columns: 1fr; gap: var(--s-6); padding-left: 40px; }
+  .match[data-stop="4"], .match[data-stop="5"] { grid-row: auto; grid-column: auto; }
 
   /* Bench: one row that scrolls sideways, snapping to each player, with arrows */
   .bench__arrows { display: flex; }
@@ -2521,20 +2683,13 @@ button:active,
   .mini-card { width: min(240px, calc(100vw - 40px)); }
   .subboard__num { font-size: 36px; }
 
-  .pcard { width: 300px; height: 420px; }
-  .pcard__face { padding: var(--s-4); }
-  .pcard__shirt { width: 124px; height: 124px; margin-top: -28px; }
-  .pcard__name { font-size: 1.5rem; }
-  .pcard__facts { margin-top: var(--s-4); }
-
-  .cabinet { padding-inline: var(--s-4); }
-  .cabinet__row::after { left: calc(var(--s-4) * -1); right: calc(var(--s-4) * -1); }
+  .locker { width: 100%; }
   .backtop { right: 12px; bottom: 12px; }
 
   /* No text under 14px on phones, except the 12px mono labels (.label) */
   .lang, .event__link, .player__name, .switch, .cta,
   .shot, .game__reset, .footer__btn, .footer__copy, .backtop, .toast, kbd,
-  .copy-btn__done, .interview dt, .marquee__list, .nav__badge, .event__more p {
+  .copy-btn__done, .interview dt, .nav__badge, .event__more p {
     font-size: 14px;
     letter-spacing: .02em;
   }
@@ -2553,14 +2708,20 @@ button:active,
   .cta__corners::before, .cta__corners::after,
   .cta__arrow, .arrow-link span, .player__shirt,
   .backtop, .roll::before, .roll::after { transform: none !important; }
-  .cab-trophy:hover, .cab-trophy:focus-visible { translate: none; }
-  .cab-trophy__glint, .pcard__shine { display: none; }
+  .match__glint, .road__ball, .timeline__trail { display: none; }
+  .btn-wipe::before { transition: none; }
   .thumb--btn:hover { translate: none; scale: none; filter: none; }
   /* No spotlight that follows the mouse */
   .event__body::before, .game::before,
   .event__body::after, .game::after { display: none; }
-  /* Marquee: a plain static list instead */
-  .marquee__track { width: auto; }
-  .marquee__list { flex-wrap: wrap; white-space: normal; gap: 8px 40px; }
-  .marquee__list[aria-hidden] { display: none; }
+}
+
+/* ---------- 26. Prompt 8 extras ---------- */
+/* Split-flap titles: each letter is its own little board (main.js, section 25) */
+.flap-word { display: inline-block; white-space: nowrap; }
+.flap { display: inline-block; }
+/* Footer LED chip flashes when it switches to FULL TIME */
+.led--chip .led__digits.is-goal { animation: led-flash .3s steps(2) 4; }
+@media (prefers-reduced-motion: reduce) {
+  .led--chip .led__digits.is-goal { animation: none; }
 }

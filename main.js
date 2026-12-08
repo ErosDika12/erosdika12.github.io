@@ -18,10 +18,13 @@
    16. Cursor and spotlight (desktop only)
    17. Signature effects: spotlight cards, tilt, magnet, dot grid
    18. Kick the ball (hero)
-   19. Player card
-   20. Trophy cabinet
+   19. Dressing room (the locker)
+   20. Road to the final
    21. Rewards: confetti, streaks, easter eggs
    22. Section numbers drawn as outlines
+   23. Hero intro (once per session)
+   24. LED ad boards
+   25. Scoreboard titles + button ripples
    ========================================================= */
 
 /* ---------- 1. Settings ---------- */
@@ -105,6 +108,14 @@ function applyLanguage() {
   document.querySelectorAll('[data-i18n-note]').forEach((el) => {
     el.dataset.note = t(el.dataset.i18nNote);
   });
+  //   data-i18n-list="key"   -> a <ul> filled with one <li> per part (split at |)
+  document.querySelectorAll('[data-i18n-list]').forEach((list) => {
+    list.replaceChildren(...t(list.dataset.i18nList).split('|').map((text) => {
+      const li = document.createElement('li');
+      li.textContent = text;
+      return li;
+    }));
+  });
 
   // Mark the active language on the switch
   document.querySelectorAll('.lang__opt').forEach((opt) => {
@@ -116,6 +127,14 @@ function applyLanguage() {
   updateMatchTime();
   showResult(resultKey);
   splitWordmark();
+  refreshCodeTexts();
+}
+
+// Texts that code puts on the page (they change size, so some things are measured again)
+function refreshCodeTexts() {
+  if (outItem) lockerCaption.textContent = t(outItem.dataset.lineKey);
+  if (fullTimeShown) footerLed.textContent = t('led.fulltime');
+  measureLedStrips();
 }
 
 const langToggle = document.getElementById('lang-toggle');
@@ -811,12 +830,6 @@ const SHORTCUTS = {
   },
   s: () => toggleSound(),
   t: () => toggleTheme(navThemeBtn),   // the circle grows from the nav switch
-  c: () => {
-    const card = document.getElementById('card');
-    const box = card.getBoundingClientRect();
-    if (box.bottom < 0 || box.top > window.innerHeight) card.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
-    flipCard();
-  },
   '?': () => { if (!dialog.open) dialog.showModal(); }
 };
 
@@ -1355,6 +1368,8 @@ ballHandle.addEventListener('pointercancel', () => {
 // a) Pull a pitch player a little (max about 40px); let go and it springs back.
 //    Mouse only, so on phones a swipe over the pitch still scrolls the page.
 //    One listener for the whole pitch, so it keeps working after substitutions.
+let lineupWalkout = null;   // the tunnel walkout timeline (section 15), once it exists
+
 function setUpRubberBand() {
   const pitch = document.querySelector('.players');
   let band = null;   // { player, x, y } while pulling
@@ -1363,6 +1378,9 @@ function setUpRubberBand() {
     if (!player || event.pointerType !== 'mouse') return;
     band = { player, x: event.clientX, y: event.clientY };
     player.setPointerCapture(event.pointerId);
+    // Still walking out of the tunnel? Finish that first. (Stopping it halfway used to leave
+    // the player half see-through for good: that's why the captain could look greyed out.)
+    if (lineupWalkout && lineupWalkout.isActive()) lineupWalkout.progress(1);
     gsap.killTweensOf(player);
   });
   pitch.addEventListener('pointermove', (event) => {
@@ -1383,14 +1401,16 @@ function setUpRubberBand() {
   pitch.addEventListener('pointercancel', letGo);
 }
 
-// b) Kinetic type: the FULL TIME letters settle into place as you scroll to the
-//    bottom, and on desktop the letter under the mouse lifts a little.
+// b) The FULL TIME wordmark is split into letters, so they can drop in one by one at the
+//    final whistle (section 15). Split again when the language changes.
 const wordmark = document.querySelector('.wordmark');
-let kineticReady = false;   // becomes true once GSAP + ScrollTrigger are loaded
-let wordmarkTween = null;
+const footerLed = document.querySelector('.footer__led');
+// With reduced motion there is no whistle animation, so the LED says FULL TIME from the start
+let fullTimeShown = reduceMotion;
+if (fullTimeShown) footerLed.textContent = t('led.fulltime');
 
 function splitWordmark() {
-  if (!kineticReady || wordmark.querySelector('.wm-letter')) return;
+  if (reduceMotion || wordmark.querySelector('.wm-letter')) return;
   const text = wordmark.textContent;
   wordmark.textContent = '';
   [...text].forEach((ch) => {
@@ -1403,23 +1423,6 @@ function splitWordmark() {
     letter.textContent = ch;
     wordmark.append(letter);
   });
-
-  const letters = wordmark.querySelectorAll('.wm-letter');
-  if (wordmarkTween) wordmarkTween.scrollTrigger.kill();   // language changed: replace the old one
-  wordmarkTween = gsap.fromTo(letters,
-    { y: (i) => (i % 2 ? 28 : 14) },    // every other letter starts a bit lower
-    {
-      y: 0, ease: 'none', stagger: 0.06,
-      scrollTrigger: { trigger: '.footer', start: 'top bottom', end: 'bottom bottom', scrub: 0.5 }
-    });
-
-  if (finePointer) {
-    // yPercent (not y), so it adds to the scroll movement instead of fighting it
-    letters.forEach((letter) => {
-      letter.addEventListener('mouseenter', () => gsap.to(letter, { yPercent: -8, duration: 0.3, ease: 'power2.out' }));
-      letter.addEventListener('mouseleave', () => gsap.to(letter, { yPercent: 0, duration: 0.4, ease: 'power2.out' }));
-    });
-  }
 }
 
 
@@ -1637,65 +1640,209 @@ kickBtn.addEventListener('keydown', (event) => {
 });
 
 
-/* ---------- 19. Player card ---------- */
-// Click, tap, Enter or the C key flips it (CSS turns it in 0.6s). On desktop it tilts
-// towards the mouse (max 12 degrees) and a shine stripe follows the mouse.
+/* ---------- 19. Dressing room (the locker) ---------- */
+// The doors open when the locker scrolls into view (CSS turns them in 1s).
+// Click or Enter on a thing inside: it flies to the middle with its caption.
+// Click it again, press Esc or click somewhere else: it goes back.
 
-const pcard = document.querySelector('.pcard');
-const pcardFront = pcard.querySelector('.pcard__front');
-const pcardBack = pcard.querySelector('.pcard__back');
+const locker = document.querySelector('.locker');
+const lockerCaption = document.getElementById('locker-caption');
+let outItem = null;   // the thing that's out of the locker right now
 
-function flipCard() {
-  const toBack = !pcard.classList.contains('is-flipped');
-  pcard.classList.toggle('is-flipped', toBack);
-  // Only the side you can see can be clicked or reached with Tab
-  pcardBack.inert = !toBack;
-  pcardFront.inert = toBack;
-  (toBack ? pcardBack.querySelector('.pcard__flipback') : pcardFront).focus({ preventScroll: true });
+function openLocker() {
+  locker.classList.remove('is-closed');
+}
+if (!reduceMotion) locker.classList.add('is-closed');   // shut until you get here
+new IntersectionObserver(([entry]) => {
+  locker.classList.toggle('is-visible', entry.isIntersecting);   // idle movement only on screen
+  if (entry.intersectionRatio >= 0.35) openLocker();
+}, { threshold: [0, 0.35] }).observe(locker);
+locker.addEventListener('focusin', openLocker);   // a keyboard user tabbing in opens it too
+
+function takeOut(item) {
+  if (outItem) putBack(false);
+  outItem = item;
+  // The item sits at --x/--y (% of the locker); the middle is at 50% / 40%
+  const body = locker.querySelector('.locker__body');
+  const dx = (0.5 - parseFloat(item.style.getPropertyValue('--x')) / 100) * body.offsetWidth;
+  const dy = (0.4 - parseFloat(item.style.getPropertyValue('--y')) / 100) * body.offsetHeight;
+  item.style.transform = `translate(-50%, -50%) translate(${dx}px, ${dy}px) scale(1.6)`;
+  item.classList.add('is-out');
+  item.setAttribute('aria-expanded', 'true');
+  locker.classList.add('has-out');
+  lockerCaption.textContent = t(item.dataset.lineKey);
+  lockerCaption.hidden = false;
+  if (!reduceMotion) {
+    lockerCaption.animate([{ opacity: 0, translate: '0 8px' }, { opacity: 1, translate: '0 0' }],
+      { duration: 250, delay: 350, easing: 'ease-out', fill: 'backwards' });
+  }
   playSound('click');
 }
-pcardFront.addEventListener('click', flipCard);
-pcard.querySelector('.pcard__flipback').addEventListener('click', flipCard);
 
-function setUpCardTilt() {
-  const tilt = makeGlider([pcard], ['rotationX', 'rotationY'], 0.3);
-  pcard.addEventListener('pointermove', (event) => {
-    if (event.pointerType !== 'mouse') return;
-    const box = pcard.getBoundingClientRect();
-    const px = (event.clientX - box.left) / box.width - 0.5;   // -0.5 to 0.5
-    const py = (event.clientY - box.top) / box.height - 0.5;
-    tilt.move([-py * 24, px * 24]);                              // 0.5 x 24 = 12 degrees at the edges
-    pcard.style.setProperty('--sx', `${(px + 0.5) * 100}%`);
-    pcard.classList.add('is-tilting');
+function putBack(focus) {
+  const item = outItem;
+  if (!item) return;
+  outItem = null;
+  item.style.transform = '';
+  item.classList.remove('is-out');
+  item.setAttribute('aria-expanded', 'false');
+  locker.classList.remove('has-out');
+  lockerCaption.hidden = true;
+  if (focus) item.focus();
+}
+
+locker.querySelectorAll('.locker__item').forEach((item) => {
+  item.addEventListener('click', () => (outItem === item ? putBack(false) : takeOut(item)));
+});
+document.addEventListener('pointerdown', (event) => {
+  if (outItem && !event.target.closest('.locker__item, .locker__caption')) putBack(false);
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && outItem) putBack(true);
+});
+
+
+/* ---------- 20. Road to the final ---------- */
+// The path between the match cards is worked out from where the cards really are
+// (so it fits any screen), then drawn as one SVG line. As you scroll, the line draws
+// itself and a ball rolls along it; each card it reaches flips over and gets its badge.
+
+const road = document.querySelector('.road');
+const roadPath = road.querySelector('.road__path');
+const roadBall = road.querySelector('.road__ball');
+const matches = [...road.querySelectorAll('.match')];
+const roadState = { progress: 1, points: [], lengths: [], total: 0, stops: [], ready: false, sparked: false };
+
+// Points of the path, in pixels inside .road
+function buildRoad() {
+  const box = road.getBoundingClientRect();
+  const oneColumn = getComputedStyle(road.querySelector('.road__list')).gridTemplateColumns.split(' ').length === 1;
+  // Each card's anchor: its middle, or near the top on tall (open) cards
+  const anchors = matches.map((match) => {
+    const r = match.getBoundingClientRect();
+    // The empty "next match" is reached at its edge, so the ball stops beside its text, not on it
+    const x = match.classList.contains('match--next') ? r.right - box.left : r.left - box.left + r.width / 2;
+    return { x, y: r.top - box.top + Math.min(r.height / 2, 96) };
   });
-  pcard.addEventListener('pointerleave', () => {
-    tilt.release({ rotationX: 0, rotationY: 0, duration: 0.5, ease: 'power3.out' });
-    pcard.classList.remove('is-tilting');
+  const points = [];
+  const stopIndex = [];
+  if (oneColumn) {
+    // Phones: straight down the left side, stopping next to each card
+    points.push({ x: 16, y: Math.max(anchors[0].y - 60, 0) });
+    anchors.forEach((a) => { stopIndex.push(points.length); points.push({ x: 16, y: a.y }); });
+  } else {
+    // Desktop: in from the left, then from card to card (only straight lines, like a cup bracket)
+    points.push({ x: 0, y: anchors[0].y });
+    anchors.forEach((a) => {
+      const last = points[points.length - 1];
+      if (last.x !== a.x && Math.abs(last.y - a.y) > 1) points.push({ x: last.x, y: a.y });   // turn the corner
+      stopIndex.push(points.length);
+      points.push(a);
+    });
+  }
+  // Length of each part, added up, so we know how far along the path each card is
+  const lengths = [0];
+  for (let i = 1; i < points.length; i += 1) {
+    lengths.push(lengths[i - 1] + Math.hypot(points[i].x - points[i - 1].x, points[i].y - points[i - 1].y));
+  }
+  roadState.points = points;
+  roadState.lengths = lengths;
+  roadState.total = lengths[lengths.length - 1];
+  roadState.stops = stopIndex.map((i) => lengths[i] / roadState.total);
+  roadPath.setAttribute('d', 'M' + points.map((p) => `${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' L'));
+  roadPath.style.strokeDasharray = roadState.total;
+  renderRoad();
+}
+
+// Draws the line up to `progress` (0 to 1), puts the ball there and flips the cards it passed
+function renderRoad() {
+  const { points, lengths, total, progress } = roadState;
+  if (!total) return;
+  roadPath.style.strokeDashoffset = roadState.ready ? total * (1 - progress) : 0;
+  if (!roadState.ready) return;
+  const distance = total * progress;
+  let i = 1;
+  while (i < lengths.length - 1 && lengths[i] < distance) i += 1;
+  const part = (distance - lengths[i - 1]) / ((lengths[i] - lengths[i - 1]) || 1);
+  const x = points[i - 1].x + (points[i].x - points[i - 1].x) * part;
+  const y = points[i - 1].y + (points[i].y - points[i - 1].y) * part;
+  const turn = (distance / (Math.PI * 22)) * 360;   // it rolls: one turn per ball outline travelled
+  roadBall.style.transform = `translate(${x}px, ${y}px) rotate(${turn}deg)`;
+  roadState.stops.forEach((stop, n) => {
+    if (progress >= stop - 0.002 && matches[n] && !matches[n].classList.contains('match--next')) winMatch(matches[n]);
   });
 }
 
+// The card flips to its front (0.7s), then the badge stamps in with a whistle
+function winMatch(match) {
+  if (match.classList.contains('is-won')) return;
+  match.classList.add('is-won');
+  setTimeout(() => {
+    match.classList.add('is-stamped');
+    playSound('whistle');
+    if (match.classList.contains('match--gold') && !roadState.sparked) {
+      roadState.sparked = true;
+      goldSparks(match.querySelector('.match__medal'));
+    }
+  }, reduceMotion || !roadState.ready ? 0 : 700);
+}
 
-/* ---------- 20. Trophy cabinet ---------- */
-// Click or Enter: the trophy spins once (0.6s) and its plaque opens under the shelf.
+// A short burst of gold sparks around the medal (once)
+function goldSparks(medal) {
+  if (reduceMotion || !Element.prototype.animate) return;
+  const card = medal.closest('.match');
+  const c = card.getBoundingClientRect();
+  const m = medal.getBoundingClientRect();
+  for (let i = 0; i < 16; i += 1) {
+    const spark = document.createElement('span');
+    spark.className = 'spark';
+    spark.setAttribute('aria-hidden', 'true');
+    spark.style.left = `${m.left - c.left + m.width / 2}px`;
+    spark.style.top = `${m.top - c.top + m.height / 2}px`;
+    spark.style.zIndex = '5';
+    card.append(spark);
+    const angle = Math.random() * 360;
+    spark.animate([
+      { transform: `rotate(${angle}deg) translateY(0)`, opacity: 1 },
+      { transform: `rotate(${angle}deg) translateY(-${40 + Math.random() * 40}px)`, opacity: 0 }
+    ], { duration: 600, easing: 'cubic-bezier(.22, 1, .36, 1)' }).onfinish = () => spark.remove();
+  }
+}
 
-document.querySelectorAll('.cab-trophy').forEach((trophy) => {
-  trophy.addEventListener('click', () => {
-    const open = trophy.getAttribute('aria-expanded') !== 'true';
-    // Only one plaque open at a time
-    document.querySelectorAll('.cab-trophy').forEach((other) => {
-      other.setAttribute('aria-expanded', String(other === trophy && open));
-      document.getElementById(other.getAttribute('aria-controls')).hidden = !(other === trophy && open);
-    });
+// Click or Enter: the card opens in place to show the match stats. One at a time; Esc closes.
+function toggleMatch(match, open) {
+  const button = match.querySelector('.match__toggle');
+  const stats = match.querySelector('.match__stats');
+  if (open) {
+    road.querySelectorAll('.match.is-open').forEach((other) => { if (other !== match) toggleMatch(other, false); });
+  }
+  match.classList.toggle('is-open', open);
+  button.setAttribute('aria-expanded', String(open));
+  stats.hidden = !open;
+  if (open && !reduceMotion) {
+    stats.animate([{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }, { opacity: 1, clipPath: 'inset(0 0 0 0)' }],
+      { duration: 350, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  }
+}
+matches.forEach((match) => {
+  const button = match.querySelector('.match__toggle');
+  if (!button) return;   // the empty "next match"
+  button.addEventListener('focus', () => winMatch(match));   // keyboard users never see a card's back
+  button.addEventListener('click', () => {
+    winMatch(match);
+    toggleMatch(match, !match.classList.contains('is-open'));
     playSound('click');
-    if (!open || reduceMotion) return;
-    trophy.querySelector('.cab-trophy__icon').animate(
-      [{ transform: 'rotateY(0)' }, { transform: 'rotateY(360deg)' }],
-      { duration: 600, easing: 'cubic-bezier(.22, 1, .36, 1)' });
-    document.getElementById(trophy.getAttribute('aria-controls')).animate(
-      [{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }],
-      { duration: 250, easing: 'ease-out' });
   });
 });
+document.addEventListener('keydown', (event) => {
+  if (event.key !== 'Escape') return;
+  const open = road.querySelector('.match.is-open');
+  if (open) {
+    toggleMatch(open, false);
+    open.querySelector('.match__toggle').focus();
+  }
+});
+new ResizeObserver(buildRoad).observe(road);
 
 
 /* ---------- 21. Rewards: confetti, streaks, easter eggs ---------- */
@@ -1832,6 +1979,223 @@ function setUpSectionNumbers() {
 }
 
 
+/* ---------- 23. Hero intro (once per browser session) ---------- */
+// The pitch lines draw in (CSS), the ball rolls in from the left to the centre spot,
+// the LED timer boots (all 8s for a moment), then the name slides up (CSS). 1.6s.
+// Any click, key or scroll jumps straight to the end.
+function playHeroIntro() {
+  if (!root.classList.contains('intro')) return;
+  try { sessionStorage.setItem('matchday-intro', '1'); } catch (e) { /* private mode: it just plays again */ }
+  const timers = [];
+  let rolling = 0;
+  let finished = false;
+  const EVENTS = ['pointerdown', 'keydown', 'wheel', 'touchstart', 'scroll'];
+
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    timers.forEach(clearTimeout);
+    cancelAnimationFrame(rolling);
+    EVENTS.forEach((type) => window.removeEventListener(type, finish, true));
+    root.classList.add('intro-skip');
+    Object.assign(kick, { x: SPOT.x, y: SPOT.y, turn: 0 });
+    placeBall();
+    ledLockedUntil = 0;
+    matchTimeEl.style.opacity = '';
+    updateMatchTime();
+  };
+  EVENTS.forEach((type) => window.addEventListener(type, finish, { capture: true, passive: true }));
+
+  // 0.45s: the ball rolls in from the left edge to the centre spot (0.5s, slowing down)
+  timers.push(setTimeout(() => {
+    pitchBall.style.opacity = '1';
+    const start = performance.now();
+    const fromX = -30;
+    const roll = (now) => {
+      const p = Math.min((now - start) / 500, 1);
+      const ease = 1 - Math.pow(1 - p, 3);
+      kick.x = fromX + (SPOT.x - fromX) * ease;
+      kick.turn = ((kick.x - fromX) / R) * (180 / Math.PI);
+      placeBall();
+      if (p < 1) rolling = requestAnimationFrame(roll);
+    };
+    rolling = requestAnimationFrame(roll);
+  }, 450));
+
+  // 0.8s: the LED board boots: every segment on (8s), flickering, then the real time at 1.2s
+  // The boot text is the real time with every digit turned into 8, so it is exactly as wide:
+  // a longer text would wrap on phones and push the whole hero down (layout shift).
+  // The flicker only changes opacity, never the text, for the same reason.
+  updateMatchTime();
+  ledLockedUntil = performance.now() + 1250;
+  matchTimeEl.textContent = matchTimeEl.textContent.replace(/\d/g, '8');
+  matchTimeEl.style.opacity = '0';
+  for (let i = 0; i < 6; i += 1) {
+    timers.push(setTimeout(() => { matchTimeEl.style.opacity = i % 2 ? '0' : '1'; }, 800 + i * 65));
+  }
+  timers.push(setTimeout(() => {
+    ledLockedUntil = 0;
+    matchTimeEl.style.opacity = '';
+    updateMatchTime();
+  }, 1200));
+  timers.push(setTimeout(finish, 1650));   // the name has slid up: done
+}
+
+
+/* ---------- 24. LED ad boards ---------- */
+// The strips between sections scroll all the time. Scroll the page and they speed up,
+// lean a little (max 8 degrees) and follow your scroll direction. Hover pauses them.
+const ledStrips = [...document.querySelectorAll('.ledstrip')].map((strip, i) => ({
+  strip,
+  track: strip.querySelector('.ledstrip__track'),
+  x: 0,
+  width: 0,
+  dir: i % 2 ? 1 : -1,    // neighbours run opposite ways
+  hover: false,
+  visible: false
+}));
+// The strips are measured the first time one comes into view (not during page load,
+// where measuring would force the whole first layout inside our startup script)
+let ledStripsSeen = false;
+
+function measureLedStrips() {
+  if (!ledStripsSeen) return;
+  // Read all the widths first, then add the copies. Reading a size right after changing
+  // the page makes the browser lay out the whole page again, so reading inside the loop
+  // would do that up to 12 times per strip (slow on phones).
+  const widths = ledStrips.map((s) => s.track.firstElementChild.offsetWidth);
+  ledStrips.forEach((s, i) => {
+    s.width = widths[i];
+    // Enough copies to cover the screen plus two, so the loop never shows a gap
+    const needed = Math.min(12, Math.ceil(window.innerWidth / s.width) + 2);
+    while (s.track.children.length < needed) {
+      s.track.append(s.track.firstElementChild.cloneNode(true));
+    }
+  });
+}
+
+function setUpLedStrips() {
+  if (reduceMotion || !ledStrips.length) return;
+  let last = performance.now();
+  let lastY = window.scrollY;
+  let scrollDir = 1;
+  let skew = 0;
+  let running = false;
+
+  const frame = (now) => {
+    const dt = Math.min(now - last, 50);
+    last = now;
+    const velocity = (window.scrollY - lastY) / (dt || 16);   // pixels per ms
+    lastY = window.scrollY;
+    if (Math.abs(velocity) > 0.02) scrollDir = Math.sign(velocity);
+    const speed = 0.05 + Math.min(Math.abs(velocity) * 0.6, 0.9);   // pixels per ms
+    skew += (Math.max(-8, Math.min(8, -velocity * 4)) - skew) * 0.1;     // eases back to 0
+    ledStrips.forEach((s) => {
+      if (!s.visible) return;
+      if (!s.hover) {
+        s.x += s.dir * scrollDir * speed * dt;
+        if (s.x <= -s.width) s.x += s.width;
+        if (s.x > 0) s.x -= s.width;
+      }
+      s.track.style.transform = `translate3d(${s.x.toFixed(1)}px, 0, 0) skewX(${skew.toFixed(2)}deg)`;
+    });
+    if (ledStrips.some((s) => s.visible)) requestAnimationFrame(frame);
+    else running = false;
+  };
+  const start = () => {
+    if (running) return;
+    running = true;
+    last = performance.now();
+    requestAnimationFrame(frame);
+  };
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      const s = ledStrips.find((item) => item.strip === entry.target);
+      s.visible = entry.isIntersecting;
+    });
+    if (!ledStripsSeen && ledStrips.some((s) => s.visible)) {
+      ledStripsSeen = true;
+      measureLedStrips();
+    }
+    start();
+  });
+  ledStrips.forEach((s) => {
+    observer.observe(s.strip);
+    s.strip.addEventListener('mouseenter', () => { s.hover = true; });
+    s.strip.addEventListener('mouseleave', () => { s.hover = false; });
+  });
+  window.addEventListener('resize', measureLedStrips);
+}
+
+
+/* ---------- 25. Scoreboard titles + button ripples ---------- */
+// Section titles flip in letter by letter, like a split-flap stadium board:
+// each letter rolls through 2 or 3 random letters, then lands. Under 0.9s, once.
+const FLAP_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+function flapTitle(el) {
+  const text = el.textContent;
+  const version = langVersion;
+  el.textContent = '';
+  const letters = [];
+  text.split(/(\s+)/).forEach((part) => {
+    if (part === '') return;
+    if (/^\s+$/.test(part)) { el.append(part); return; }
+    const word = document.createElement('span');
+    word.className = 'flap-word';
+    [...part].forEach((ch) => {
+      const letter = document.createElement('span');
+      letter.className = 'flap';
+      letter.textContent = ch;
+      word.append(letter);
+      letters.push([letter, ch]);
+    });
+    el.append(word);
+  });
+  const gap = Math.min(35, 480 / letters.length);   // the last letter starts by 0.48s
+  letters.forEach(([letter, ch], i) => {
+    const flips = 2 + (i % 2);
+    for (let k = 0; k <= flips; k += 1) {
+      setTimeout(() => {
+        if (version !== langVersion) return;
+        const random = FLAP_UPPER[Math.floor(Math.random() * 26)];
+        letter.textContent = k === flips ? ch : (ch === ch.toLowerCase() ? random.toLowerCase() : random);
+        letter.animate([{ transform: 'rotateX(-90deg)' }, { transform: 'none' }], { duration: 70, easing: 'ease-out' });
+      }, i * gap + k * 75);
+    }
+  });
+  // Afterwards: plain text again (screen readers read words, not letters)
+  setTimeout(() => { if (version === langVersion) el.textContent = text; }, letters.length * gap + 4 * 75 + 50);
+}
+
+function setUpFlapTitles() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (!entry.isIntersecting) return;
+      observer.unobserve(entry.target);
+      flapTitle(entry.target);
+    });
+  }, { rootMargin: '0px 0px -10% 0px' });
+  document.querySelectorAll('.section__title .mask').forEach((el) => observer.observe(el));
+}
+
+// Click on a button with the fill wipe: a small ripple spreads from where you clicked
+document.addEventListener('pointerdown', (event) => {
+  const button = event.target.closest('.btn-wipe');
+  if (!button || reduceMotion) return;
+  const box = button.getBoundingClientRect();
+  const ripple = document.createElement('span');
+  ripple.className = 'ripple';
+  ripple.setAttribute('aria-hidden', 'true');
+  ripple.style.left = `${event.clientX - box.left}px`;
+  ripple.style.top = `${event.clientY - box.top}px`;
+  button.append(ripple);
+  const size = (Math.max(box.width, box.height) * 2.2) / 16;
+  ripple.animate([{ transform: 'scale(0)', opacity: 0.35 }, { transform: `scale(${size})`, opacity: 0 }],
+    { duration: 450, easing: 'ease-out' }).onfinish = () => ripple.remove();
+});
+
+
 /* ---------- Start up ---------- */
 // The intro words fade in on the first load only (not again when switching language)
 if (!reduceMotion) {
@@ -1844,6 +2208,9 @@ setSound(soundOn);
 initTheme();
 setUpScreenshots();
 setUpSectionNumbers();
+playHeroIntro();
+setUpLedStrips();
+if (!reduceMotion) setUpFlapTitles();
 if (finePointer && !reduceMotion) {
   setUpSpotlightCards();
   whenIdle(() => { dotGrid = setUpDotGrid(); });
@@ -1906,15 +2273,7 @@ function setUpScramble() {
 // b) The hero intro appears word by word: see renderIntro() in section 2.
 //    It's a CSS animation (.is-animating .word), so it doesn't wait for GSAP.
 
-// c) Pitch lines draw in once when the page opens
-function drawPitch() {
-  gsap.to('.pitch .pitch-line', {
-    strokeDashoffset: 0, duration: 0.6, ease: 'power1.out', stagger: 0.03
-  });
-  gsap.to(['.pitch-spot', '.pitch-ball'], {
-    opacity: 1, duration: 0.4, ease: 'power1.out', delay: 0.6
-  });
-}
+// c) The pitch lines draw in with the hero intro: section 23 (CSS + plain code).
 
 // d) Everything that happens while scrolling. Each runs ONCE (except the
 //    rail ball and parallax, which simply follow the scroll). Nothing is pinned.
@@ -1922,10 +2281,7 @@ function setUpScrollEffects() {
   gsap.registerPlugin(ScrollTrigger);
   const once = (trigger, start = 'top 85%') => ({ trigger, start, once: true });
 
-  // Headings slide up from behind an invisible line (the h2 has overflow: hidden)
-  gsap.utils.toArray('.section__title .mask').forEach((el) => {
-    gsap.from(el, { yPercent: 110, duration: 0.6, ease: 'power3.out', scrollTrigger: once(el) });
-  });
+  // (Headings flip in like a split-flap board: section 25, no GSAP needed.)
 
   // Section subtitles: blurred and see-through at first, then sharp (once)
   gsap.utils.toArray('.section__sub').forEach((el) => {
@@ -1937,34 +2293,66 @@ function setUpScrollEffects() {
     gsap.from(el, { opacity: 0, y: 60, scale: 0.97, duration: 0.6, ease: 'power3.out', scrollTrigger: once(el) });
   });
 
-  // Timeline cards slide in from the rail side.
-  // clearProps removes GSAP's inline styles afterwards, so the CSS dimming (.has-open) still works.
-  gsap.utils.toArray('.event').forEach((el) => {
-    gsap.from(el, { opacity: 0, x: -24, duration: 0.5, ease: 'power2.out', clearProps: 'opacity,transform', scrollTrigger: once(el) });
+  // Timeline cards slide in from alternating sides (left, right, left) with a small tilt
+  // that settles to 0. clearProps hands the cards back to CSS afterwards (dimming, hover).
+  gsap.utils.toArray('.event').forEach((el, i) => {
+    gsap.from(el, {
+      opacity: 0, x: i % 2 ? 80 : -80, rotation: i % 2 ? 3 : -3, duration: 0.7, ease: 'power3.out',
+      clearProps: 'opacity,transform', scrollTrigger: once(el)
+    });
   });
 
-  // Players run onto the pitch one by one
-  gsap.from('.players .player', {
-    opacity: 0, y: 40, duration: 0.5, ease: 'power2.out', stagger: 0.12, clearProps: 'opacity,transform',
-    scrollTrigger: once('.lineup__pitch', 'top 75%')
+  // Tunnel walkout: the starters walk out of the tunnel (bottom left corner of the pitch)
+  // one after another (60ms apart) and jog to their spots; then the coach walks to the touchline
+  const pitch = document.querySelector('.lineup__pitch');
+  const walkout = gsap.timeline({ scrollTrigger: once(pitch, 'top 75%') });
+  lineupWalkout = walkout;
+  walkout.from('.players .player', {
+    x: (i, el) => pitch.getBoundingClientRect().left - el.getBoundingClientRect().left,
+    y: (i, el) => pitch.getBoundingClientRect().bottom - el.getBoundingClientRect().top,
+    opacity: 0, duration: 0.6, ease: 'power2.inOut', stagger: 0.06, clearProps: 'opacity,transform'
   });
+  walkout.from('.coach', { x: -120, opacity: 0, duration: 0.45, ease: 'power2.out', clearProps: 'opacity,transform' }, '-=0.15');
 
-  // Section numbers: the outline draws itself in (one long dash that slides into place)
+  // Section numbers: count up from 00 while the outline draws itself in
   gsap.utils.toArray('.section__num text').forEach((text) => {
-    gsap.fromTo(text, { strokeDasharray: 1200, strokeDashoffset: 1200 },
-      { strokeDashoffset: 0, duration: 0.6, ease: 'power2.out', scrollTrigger: once(text.closest('.section__head')) });
+    const target = Number(text.textContent);
+    gsap.fromTo(text, { strokeDasharray: 1200, strokeDashoffset: 1200 }, {
+      strokeDashoffset: 0, duration: 0.8, ease: 'power2.out', scrollTrigger: once(text.closest('.section__head')),
+      onUpdate() { text.textContent = String(Math.round(this.progress() * target)).padStart(2, '0'); }
+    });
   });
 
-  // Player card: drops in and spins once (0.9s, the one animation allowed to be longer)
-  gsap.from('.pcard', {
-    y: -80, rotationY: -360, opacity: 0, duration: 0.9, ease: 'power3.out',
-    scrollTrigger: once('.pcard-stage', 'top 80%')
+  // Road to the final: the path draws and the ball rolls along it with the scroll
+  roadState.ready = true;
+  road.classList.add('is-ready');
+  roadState.progress = 0;
+  renderRoad();
+  gsap.to(roadState, {
+    progress: 1, ease: 'none',
+    scrollTrigger: { trigger: '.road', start: 'top 75%', end: 'bottom 55%', scrub: 0.5 },
+    onUpdate: renderRoad
   });
 
-  // Trophy cabinet: the trophies light up from left to right
-  gsap.fromTo('.cab-trophy', { opacity: 0.25, filter: 'grayscale(1)' },
-    { opacity: 1, filter: 'grayscale(0)', duration: 0.5, ease: 'power2.out', stagger: 0.15, clearProps: 'filter',
-      scrollTrigger: once('.cabinet') });
+  // Final whistle: the footer LED says FULL TIME and the wordmark letters drop in with a bounce
+  gsap.from('.wordmark .wm-letter', {
+    y: -140, opacity: 0, duration: 0.8, ease: 'bounce.out', stagger: 0.06,
+    scrollTrigger: once('.footer', 'top 90%'),
+    onStart() {
+      fullTimeShown = true;
+      footerLed.textContent = t('led.fulltime');
+      footerLed.closest('.led__digits').classList.add('is-goal');
+    }
+  });
+
+  // Section to section: a section leaving the top fades to 60% and shrinks a little,
+  // so the next one seems to slide over it
+  gsap.utils.toArray('main > section:not([hidden])').forEach((section) => {
+    gsap.to(section, {
+      opacity: 0.6, scale: 0.98, ease: 'none',
+      scrollTrigger: { trigger: section, start: 'bottom 40%', end: 'bottom top', scrub: true }
+    });
+  });
 
   // Python console: each line types in (a clip opens left to right), 6 lines in about 1.3s
   const lines = gsap.utils.toArray('.console__line');
@@ -1974,18 +2362,27 @@ function setUpScrollEffects() {
     scrollTrigger: once('.console', 'top 80%')
   });
 
-  // The ball rolls down the timeline rail as you scroll
+  // The rail draws itself as you scroll, and the ball rolls down it leaving a short trail
   const rail = document.querySelector('.timeline__rail');
   const railBall = document.querySelector('.timeline__ball');
+  const trail = document.createElement('span');
+  trail.className = 'timeline__trail';
+  railBall.append(trail);
+  const railScroll = { trigger: '.timeline', start: 'top 65%', end: 'bottom 65%', scrub: 0.4, invalidateOnRefresh: true };
+  gsap.fromTo(rail, { '--draw': 0 }, { '--draw': 1, ease: 'none', scrollTrigger: railScroll });
   gsap.to(railBall, {
     y: () => rail.offsetHeight - railBall.offsetHeight,
-    // and turns as it rolls: distance / its outline (circumference) = number of turns
-    rotation: () => ((rail.offsetHeight - railBall.offsetHeight) / (Math.PI * railBall.offsetWidth)) * 360,
     ease: 'none',
     scrollTrigger: {
-      trigger: '.timeline', start: 'top 65%', end: 'bottom 65%',
-      scrub: 0.4, invalidateOnRefresh: true
+      ...railScroll,
+      // The faster you scroll, the longer the trail (it shrinks back when you stop)
+      onUpdate: (self) => gsap.to(trail, { scaleY: Math.min(Math.abs(self.getVelocity()) / 1500, 1), duration: 0.3, overwrite: true })
     }
+  });
+  // It turns as it rolls (the pattern inside turns, so the trail keeps pointing up)
+  gsap.to(railBall.querySelector('svg'), {
+    rotation: () => ((rail.offsetHeight - railBall.offsetHeight) / (Math.PI * railBall.offsetWidth)) * 360,
+    ease: 'none', scrollTrigger: railScroll
   });
 
   // Light parallax in the hero only, desktop only (max 40px difference)
@@ -1998,20 +2395,15 @@ function setUpScrollEffects() {
     parallax('.led', -10);
   }
 
-  // Kinetic FULL TIME letters in the footer
-  kineticReady = true;
-  splitWordmark();
 }
 
 // Everything that needs GSAP
 function startGsapEffects() {
-  drawPitch();
   setUpRubberBand();
   if (finePointer) {
     setUpCursorAndSpotlight();
     setUpTilt();
     setUpMagnet();
-    setUpCardTilt();
   }
 
   // The scroll animations (ScrollTrigger) are only needed once the visitor scrolls,

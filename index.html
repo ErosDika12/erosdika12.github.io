@@ -65,6 +65,8 @@
   <script>
     if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       document.documentElement.classList.add('motion');
+      // The hero intro plays once per browser session (main.js remembers it)
+      try { if (!sessionStorage.getItem('matchday-intro')) document.documentElement.classList.add('intro'); } catch (e) {}
     }
     // Browser bar = the current theme's background colour (read from styles.css)
     document.querySelector('meta[name="theme-color"]').setAttribute('content',
@@ -548,7 +550,7 @@
         <div class="lineup__side">
           <p id="lineup-note" class="lineup__note" aria-live="polite" data-i18n="lineup.hint">Hover or tap a player to see what I use it for.</p>
           <p class="lineup__sub-hint" data-i18n="lineup.subHint">Drag a bench player onto a starter to make a substitution.</p>
-          <button id="reset-lineup" class="lineup__reset" type="button" data-i18n="lineup.reset">Reset lineup</button>
+          <button id="reset-lineup" class="lineup__reset btn-wipe" type="button" data-i18n="lineup.reset">Reset lineup</button>
         </div>
 
         <!-- Bench: drag one onto the pitch to bring them on. On phones the row scrolls sideways. -->
@@ -621,161 +623,227 @@
         </div>
       </div>
 
-      <!-- Skills marquee: one readable list, plus an identical hidden copy so the loop is seamless -->
-      <div class="marquee">
-        <div class="marquee__track">
-          <ul class="marquee__list">
-            <li>HTML</li><li>CSS</li><li>Python</li><li data-i18n="marquee.ai">AI engineering</li><li>GSAP</li><li>Git</li>
-          </ul>
-          <ul class="marquee__list" aria-hidden="true">
-            <li>HTML</li><li>CSS</li><li>Python</li><li data-i18n="marquee.ai">AI engineering</li><li>GSAP</li><li>Git</li>
-          </ul>
-        </div>
-      </div>
     </section>
 
-    <!-- ============ PLAYER CARD ============
-         A trading card made in HTML/CSS/SVG. Click (or Enter) flips it. -->
-    <section id="card" class="section container" aria-labelledby="card-title">
+    <!-- LED ad board, like the ones around a pitch (decoration: the same words are on the page) -->
+    <div class="ledstrip" aria-hidden="true">
+      <div class="ledstrip__track"><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span></div>
+    </div>
+
+    <!-- ============ DRESSING ROOM ============
+         My locker: the doors open when you scroll here. Each thing inside is a button. -->
+    <section id="dressing" class="section container" aria-labelledby="dressing-title">
       <div class="section__head">
         <div class="section__mark">
           <span class="section__num" aria-hidden="true"></span>
-          <p class="label scramble" data-i18n="card.label">PLAYER CARD</p>
+          <p class="label scramble" data-i18n="room.label">DRESSING ROOM</p>
         </div>
-        <h2 id="card-title" class="section__title"><span class="mask" data-i18n="card.title">Player card</span></h2>
+        <h2 id="dressing-title" class="section__title"><span class="mask" data-i18n="room.title">Dressing room</span></h2>
       </div>
+      <p class="section__sub" data-i18n="room.hint">Open my locker: pick something to see what it says about me.</p>
 
-      <div class="pcard-stage">
-        <div class="pcard">
-          <div class="pcard__inner">
-            <!-- FRONT: the whole front is one button that flips the card -->
-            <button class="pcard__face pcard__front" type="button" data-cursor="flip" data-i18n-aria="card.flipAria" aria-label="Player card. Flip it to see the scouting report">
-              <span class="pcard__top">
-                <span class="pcard__pos" data-i18n="card.pos">WEB DEV</span>
-                <svg class="pcard__flag" viewBox="0 0 42 30" role="img" data-i18n-aria="card.flag" aria-label="Kosovo flag">
-                <rect class="flag__field" width="42" height="30"/>
-                <path class="flag__map" d="M16 12.5l3.5-1.5 2.5 1 2.8-.6 2 1.8-.4 2.4 1.8 2-.6 2.6-2.6 1.6-1 2.2-2.6-.2-2.4 1-1.8-1.6-.4-2.4-1.6-1.8.6-2.6-.6-2.4z"/>
-                <g class="flag__stars"><circle cx="11" cy="8.6" r="1"/><circle cx="15" cy="6.6" r="1"/><circle cx="19" cy="5.4" r="1"/><circle cx="23" cy="5.4" r="1"/><circle cx="27" cy="6.6" r="1"/><circle cx="31" cy="8.6" r="1"/></g>
+      <div class="locker-stage">
+        <div class="locker">
+          <p class="locker__plate">DIKA 10</p>
+          <div class="locker__body">
+            <!-- Inside: back wall, light, hooks and shelves (drawing only) -->
+            <div class="locker__light" aria-hidden="true"></div>
+            <svg class="locker__inside" viewBox="0 0 440 600" aria-hidden="true">
+              <rect x="3" y="3" width="434" height="594" rx="6"/>
+              <path d="M114 20v24a8 8 0 0 0 16 0M318 20v24a8 8 0 0 0 16 0"/>
+              <path d="M12 330h416"/>
+              <path d="M12 576h416"/>
+            </svg>
+            <!-- The 5 things. --x/--y = where they sit (% of the locker), --w = their width -->
+            <button class="locker__item locker__item--headphones" type="button" data-item="headphones" data-i18n-aria="room.headphones" aria-label="Headphones" aria-expanded="false" aria-controls="locker-caption" data-line-key="room.headphonesLine" style="--x: 26%; --y: 22%; --w: 24%;">
+              <svg viewBox="0 0 64 66" aria-hidden="true">
+                <path d="M12 38V30a20 20 0 0 1 40 0v8"/><rect x="7" y="36" width="11" height="18" rx="4"/><rect x="46" y="36" width="11" height="18" rx="4"/><path class="item-cable" d="M12 54c0 5 3 8 8 9"/>
               </svg>
-              </span>
-              <svg class="pcard__shirt" viewBox="0 0 40 40" aria-hidden="true"><path d="M14 4.5 7.5 7.5 2.5 14l5 4.5 3-2.5V36h19V16l3 2.5 5-4.5-5-6.5L26 4.5c-1.2 2.6-3.4 4-6 4s-4.8-1.4-6-4z"/><text x="20" y="22">ED</text></svg>
-              <span class="pcard__name">EROS DIKA</span>
-              <span class="pcard__since" data-i18n="card.since">Matchday since Oct 2024</span>
-              <!-- Real facts only. Club sites = the websites for others on the timeline:
-                   Seven Summits, the school and Taverna Menata. Update the number when you add one. -->
-              <span class="pcard__facts">
-                <span class="pcard__fact"><span class="label" data-i18n="card.sitesK">Club sites</span><span class="pcard__v">3</span></span>
-                <span class="pcard__fact"><span class="label" data-i18n="card.basedK">Based</span><span class="pcard__v" data-i18n="card.basedV">Prishtina</span></span>
-                <span class="pcard__fact"><span class="label" data-i18n="card.fanK">Fan of</span><span class="pcard__v" data-i18n="card.fanV">Inter</span></span>
-              </span>
-              <span class="pcard__status"><span class="status-dot status-dot--hl" aria-hidden="true"></span><span data-i18n="card.status">Transfer status: Open for projects</span></span>
             </button>
-
-            <!-- BACK: the scouting report. "inert" while it faces away (main.js swaps it). -->
-            <div class="pcard__face pcard__back" inert>
-              <h3 class="pcard__title" data-i18n="card.scouting">Scouting report</h3>
-              <dl class="pcard__report">
-                <div><dt class="label" data-i18n="card.buildingK">Currently building</dt><dd data-i18n="card.buildingV">Seven Summits Lounge website</dd></div>
-                <div><dt class="label" data-i18n="card.bestK">Best at</dt><dd data-i18n="card.bestV">HTML, CSS, Python, AI engineering</dd></div>
-                <div><dt class="label" data-i18n="card.offK">Off the pitch</dt><dd data-i18n="card.offV">music, running, gym</dd></div>
-                <div><dt class="label" data-i18n="card.favK">Favourite player</dt><dd data-i18n="card.favV">Lautaro</dd></div>
-              </dl>
-              <div class="pcard__actions">
-                <a class="btn-fill" href="mailto:erosdika007@gmail.com">
-                  <span class="btn-fill__label" data-i18n="card.hi">Say hi</span>
-                  <span class="btn-fill__arrows" aria-hidden="true"><span>→→→</span></span>
-                </a>
-                <button class="pcard__flipback" type="button" data-cursor="flip">
-                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>
-                  <span data-i18n="card.flipBack">Flip back</span>
-                </button>
-              </div>
+            <button class="locker__item locker__item--scarf" type="button" data-item="scarf" data-i18n-aria="room.scarf" aria-label="Blue and black scarf" aria-expanded="false" aria-controls="locker-caption" data-line-key="room.scarfLine" style="--x: 74%; --y: 30%; --w: 15%;">
+              <svg viewBox="0 0 40 142" aria-hidden="true">
+                <path d="M6 12Q20 2 34 12"/>
+                  <rect class="scarf-blue" x="4" y="12" width="13" height="20"/><rect class="scarf-black" x="4" y="32" width="13" height="20"/><rect class="scarf-blue" x="4" y="52" width="13" height="20"/><rect class="scarf-black" x="4" y="72" width="13" height="20"/><rect class="scarf-blue" x="4" y="92" width="13" height="20"/><rect class="scarf-black" x="4" y="112" width="13" height="20"/>
+                  <rect class="scarf-black" x="23" y="12" width="13" height="20"/><rect class="scarf-blue" x="23" y="32" width="13" height="20"/><rect class="scarf-black" x="23" y="52" width="13" height="20"/><rect class="scarf-blue" x="23" y="72" width="13" height="20"/><rect class="scarf-black" x="23" y="92" width="13" height="20"/><rect class="scarf-blue" x="23" y="112" width="13" height="20"/>
+                  <path d="M6 132v8M10 132v8M14 132v8M25 132v8M29 132v8M33 132v8"/>
+              </svg>
+            </button>
+            <button class="locker__item locker__item--laptop" type="button" data-item="laptop" data-i18n-aria="room.laptop" aria-label="Laptop" aria-expanded="false" aria-controls="locker-caption" data-line-key="room.laptopLine" style="--x: 32%; --y: 47%; --w: 32%;">
+              <svg viewBox="0 0 100 64" aria-hidden="true">
+                <rect x="14" y="4" width="72" height="46" rx="3"/><path d="M4 54h92l-6 6H10z"/><path class="item-hl" d="M24 16h22M24 25h34M24 34h14"/>
+              </svg>
+            </button>
+            <button class="locker__item locker__item--shoes" type="button" data-item="shoes" data-i18n-aria="room.shoes" aria-label="Running shoes" aria-expanded="false" aria-controls="locker-caption" data-line-key="room.shoesLine" style="--x: 30%; --y: 86%; --w: 30%;">
+              <svg viewBox="0 0 80 46" aria-hidden="true">
+                <path d="M4 38c0-9 3-20 10-22l9 5c5 3 12 5 19 5 12 0 21 3 24 9v5H4z"/><path d="M4 43h62"/><path d="M19 20l5 3M24 17l5 3"/><path d="M30 30c0-7 2-15 7-16l7 4c4 2 9 3 14 3 9 0 16 2 18 7v4" opacity=".6"/>
+              </svg>
+            </button>
+            <button class="locker__item locker__item--dumbbell" type="button" data-item="dumbbell" data-i18n-aria="room.dumbbell" aria-label="Dumbbell" aria-expanded="false" aria-controls="locker-caption" data-line-key="room.dumbbellLine" style="--x: 72%; --y: 88%; --w: 28%;">
+              <svg viewBox="0 0 100 40" aria-hidden="true">
+                <path d="M22 20h56"/><rect x="11" y="6" width="10" height="28" rx="2"/><rect x="79" y="6" width="10" height="28" rx="2"/><rect x="4" y="11" width="7" height="18" rx="2"/><rect x="89" y="11" width="7" height="18" rx="2"/>
+              </svg>
+            </button>
+            <!-- The two doors (open when the section scrolls into view) -->
+            <div class="locker__door locker__door--left" aria-hidden="true">
+              <svg viewBox="0 0 220 600" aria-hidden="true" preserveAspectRatio="none">
+                <rect x="3" y="3" width="214" height="594" rx="6"/>
+                <path d="M40 50h140M40 64h140M40 78h140M40 92h140M40 106h140"/>
+                <path d="M40 494h140M40 508h140M40 522h140"/>
+              </svg>
+              <span class="locker__handle"></span>
+            </div>
+            <div class="locker__door locker__door--right" aria-hidden="true">
+              <svg viewBox="0 0 220 600" aria-hidden="true" preserveAspectRatio="none">
+                <rect x="3" y="3" width="214" height="594" rx="6"/>
+                <path d="M40 50h140M40 64h140M40 78h140M40 92h140M40 106h140"/>
+                <path d="M40 494h140M40 508h140M40 522h140"/>
+              </svg>
+              <span class="locker__handle"></span>
             </div>
           </div>
-          <!-- Holographic shine (desktop): moves with the mouse -->
-          <span class="pcard__shine" aria-hidden="true"></span>
+          <!-- Caption for the item that's out of the locker -->
+          <p id="locker-caption" class="locker__caption" aria-live="polite" hidden></p>
         </div>
+        <p class="status-chip"><span class="status-dot status-dot--hl" aria-hidden="true"></span><span data-i18n="room.status">Open for projects</span></p>
       </div>
     </section>
 
-    <!-- ============ TROPHY CABINET (honours) ============ -->
-    <section id="honours" class="section container" aria-labelledby="honours-title">
+    <!-- LED ad board, like the ones around a pitch (decoration: the same words are on the page) -->
+    <div class="ledstrip" aria-hidden="true">
+      <div class="ledstrip__track"><span data-i18n="strip.open">OPEN FOR PROJECTS · SAY HI ·</span><span data-i18n="strip.open">OPEN FOR PROJECTS · SAY HI ·</span><span data-i18n="strip.open">OPEN FOR PROJECTS · SAY HI ·</span><span data-i18n="strip.open">OPEN FOR PROJECTS · SAY HI ·</span></div>
+    </div>
+
+    <!-- ============ ROAD TO THE FINAL ============
+         Certificates and medals as a cup run, in date order. The path between the cards
+         is drawn by main.js from where the cards really are, so it fits any screen. -->
+    <section id="road" class="section container" aria-labelledby="road-title">
       <div class="section__head">
         <div class="section__mark">
           <span class="section__num" aria-hidden="true"></span>
-          <p class="label scramble" data-i18n="honours.label">HONOURS</p>
+          <p class="label scramble" data-i18n="road.label">ROAD TO THE FINAL</p>
         </div>
-        <h2 id="honours-title" class="section__title"><span class="mask" data-i18n="honours.title">Trophy cabinet</span></h2>
+        <h2 id="road-title" class="section__title"><span class="mask" data-i18n="road.title">Road to the final</span></h2>
       </div>
+      <p class="section__sub" data-i18n="road.hint">Every certificate and medal, round by round. Open a card for the match stats.</p>
 
-      <!-- A glass cabinet with three shelves. Each trophy is a button: it spins and opens
-           its plaque underneath the shelf. -->
-      <div class="cabinet">
-        <div class="cabinet__shelf">
-          <ul class="cabinet__row">
-            <li>
-              <button class="cab-trophy" type="button" aria-expanded="false" aria-controls="plaque-stem" data-i18n-aria="honours.stem" aria-label="Gold medal in STEM for programming">
-                <!-- A cup drawn with lines -->
-                <svg class="cab-trophy__icon" viewBox="0 0 48 64" aria-hidden="true">
-                  <path d="M14 6h20v12a10 10 0 0 1-20 0z"/>
-                  <path d="M14 10H8a6 6 0 0 0 6 10M34 10h6a6 6 0 0 1-6 10"/>
-                  <path d="M24 28v12M17 46h14l2 8H15z"/>
-                  <path d="M24 11.5l1.4 2.8 3.1.5-2.2 2.2.5 3.1-2.8-1.5-2.8 1.5.5-3.1-2.2-2.2 3.1-.5z"/>
-                </svg>
-                <span class="cab-trophy__glint" aria-hidden="true"></span>
-              </button>
-            </li>
-          </ul>
-          <div id="plaque-stem" class="plaque" hidden>
-            <p class="plaque__name" data-i18n="honours.stem">Gold medal in STEM for programming</p>
-            <p class="plaque__meta">2025</p>
-          </div>
-        </div>
-        <!-- Certificates: one shelf each. A new one = a new medal <li> on a shelf. -->
-        <div class="cabinet__shelf">
-          <ul class="cabinet__row">
-            <li>
-              <button class="cab-trophy" type="button" aria-expanded="false" aria-controls="plaque-python" data-i18n-aria="honours.python" aria-label="Python Master certificate">
-                <!-- A medal on a ribbon -->
-                <svg class="cab-trophy__icon" viewBox="0 0 48 64" aria-hidden="true">
-                  <path d="M14 2 L22 26 M34 2 L26 26 M10 2 H18 M30 2 H38"/>
-                  <circle cx="24" cy="42" r="16"/>
-                  <circle cx="24" cy="42" r="10"/>
-                  <path d="M24 36 l1.8 3.7 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 z"/>
-                </svg>
-                <span class="cab-trophy__glint" aria-hidden="true"></span>
-              </button>
-            </li>
-          </ul>
-          <div id="plaque-python" class="plaque" hidden>
-            <p class="plaque__name" data-i18n="honours.python">Python Master certificate</p>
-            <!-- TODO: add who gave the certificate next to the year, e.g. "Course name · 2026" -->
-            <p class="plaque__meta">2026</p>
-          </div>
-        </div>
-        <div class="cabinet__shelf">
-          <ul class="cabinet__row">
-            <li>
-              <button class="cab-trophy" type="button" aria-expanded="false" aria-controls="plaque-ai" data-i18n-aria="honours.ai" aria-label="AI Engineering certificate">
-                <!-- A medal on a ribbon -->
-                <svg class="cab-trophy__icon" viewBox="0 0 48 64" aria-hidden="true">
-                  <path d="M14 2 L22 26 M34 2 L26 26 M10 2 H18 M30 2 H38"/>
-                  <circle cx="24" cy="42" r="16"/>
-                  <circle cx="24" cy="42" r="10"/>
-                  <path d="M24 36 l1.8 3.7 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 z"/>
-                </svg>
-                <span class="cab-trophy__glint" aria-hidden="true"></span>
-              </button>
-            </li>
-          </ul>
-          <div id="plaque-ai" class="plaque" hidden>
-            <p class="plaque__name" data-i18n="honours.ai">AI Engineering certificate</p>
-            <!-- TODO: add who gave the certificate next to the year, e.g. "Course name · 2026" -->
-            <p class="plaque__meta">2026</p>
-          </div>
-        </div>
+      <div class="road">
+        <svg class="road__lines" aria-hidden="true"><path class="road__path"/></svg>
+        <ol class="road__list">
+          <li class="match" data-stop="1">
+            <div class="match__inner">
+              <!-- Back: what you see before the ball gets here -->
+              <div class="match__back" aria-hidden="true"><span data-i18n="road.vs">vs</span></div>
+              <div class="match__front">
+                <button class="match__toggle" type="button" aria-expanded="false" aria-controls="stats-1">
+                  <span class="match__top">
+                    <span class="label" data-i18n="road.r1">ROUND 1</span>
+                    <time class="match__date" datetime="2024-10-28" data-i18n="road.d1">28 Oct 2024</time>
+                  </span>
+                  
+                  <span class="match__title" data-i18n="road.t1">Python Start</span>
+                  <span class="match__what" data-i18n="road.w1">Programmer's certificate, 1st year</span>
+                  <span class="match__by" data-i18n="road.by">Algorithmics Prishtina by CAT</span>
+                  <span class="match__by" data-i18n="road.h1">64 classes, 64 hours</span>
+                  <span class="match__badge" data-i18n="road.won">WON</span>
+                </button>
+                <!-- Match stats: the topics, filled in from texts.js (road.s1, split at each |) -->
+                <div id="stats-1" class="match__stats" hidden>
+                  <p class="label" data-i18n="road.stats">Match stats</p>
+                  <ul data-i18n-list="road.s1"></ul>
+                </div>
+              </div>
+            </div>
+          </li>
+          <li class="match match--gold" data-stop="2">
+            <div class="match__inner">
+              <!-- Back: what you see before the ball gets here -->
+              <div class="match__back" aria-hidden="true"><span data-i18n="road.vs">vs</span></div>
+              <div class="match__front">
+                <button class="match__toggle" type="button" aria-expanded="false" aria-controls="stats-2">
+                  <span class="match__top">
+                    <span class="label" data-i18n="road.qf">QUARTER-FINAL</span>
+                    <time class="match__date" datetime="2025-03-01" data-i18n="road.d2">1 Mar 2025</time>
+                  </span>
+                  <span class="match__medal" aria-hidden="true">
+                    <svg viewBox="0 0 48 64"><path d="M14 2 L22 26 M34 2 L26 26 M10 2 H18 M30 2 H38"/><circle cx="24" cy="42" r="16"/><circle cx="24" cy="42" r="10"/><path d="M24 36 l1.8 3.7 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 z"/></svg>
+                    <span class="match__glint"></span>
+                  </span>
+                  <span class="match__title" data-i18n="road.t2">GOLD MEDAL</span>
+                  <span class="match__what" data-i18n="road.w2">5th International STEM Olympiad, final round, Coding category</span>
+                  <span class="match__by" data-i18n="road.where2">Frankfurt, Germany</span>
+                  <span class="match__badge" data-i18n="road.gold">GOLD</span>
+                </button>
+                <!-- Match stats: the topics, filled in from texts.js (road.s2, split at each |) -->
+                <div id="stats-2" class="match__stats" hidden>
+                  <p class="label" data-i18n="road.stats">Match stats</p>
+                  <ul data-i18n-list="road.s2"></ul>
+                </div>
+              </div>
+            </div>
+          </li>
+          <li class="match" data-stop="3">
+            <div class="match__inner">
+              <!-- Back: what you see before the ball gets here -->
+              <div class="match__back" aria-hidden="true"><span data-i18n="road.vs">vs</span></div>
+              <div class="match__front">
+                <button class="match__toggle" type="button" aria-expanded="false" aria-controls="stats-3">
+                  <span class="match__top">
+                    <span class="label" data-i18n="road.sf">SEMI-FINAL</span>
+                    <time class="match__date" datetime="2026-05-19" data-i18n="road.d3">19 May 2026</time>
+                  </span>
+                  
+                  <span class="match__title" data-i18n="road.t3">Python Pro</span>
+                  <span class="match__what" data-i18n="road.w3">Python Programmer's certificate, 2nd year</span>
+                  <span class="match__by" data-i18n="road.by">Algorithmics Prishtina by CAT</span>
+                  <span class="match__by" data-i18n="road.h1">64 classes, 64 hours</span>
+                  <span class="match__badge" data-i18n="road.won">WON</span>
+                </button>
+                <!-- Match stats: the topics, filled in from texts.js (road.s3, split at each |) -->
+                <div id="stats-3" class="match__stats" hidden>
+                  <p class="label" data-i18n="road.stats">Match stats</p>
+                  <ul data-i18n-list="road.s3"></ul>
+                </div>
+              </div>
+            </div>
+          </li>
+          <li class="match" data-stop="4">
+            <div class="match__inner">
+              <!-- Back: what you see before the ball gets here -->
+              <div class="match__back" aria-hidden="true"><span data-i18n="road.vs">vs</span></div>
+              <div class="match__front">
+                <button class="match__toggle" type="button" aria-expanded="false" aria-controls="stats-4">
+                  <span class="match__top">
+                    <span class="label" data-i18n="road.final">FINAL</span>
+                    <time class="match__date" datetime="2026-06-24" data-i18n="road.d4">24 Jun 2026</time>
+                  </span>
+                  
+                  <span class="match__title" data-i18n="road.t4">Artificial Intelligence</span>
+                  <span class="match__what" data-i18n="road.w4">Certificate of completion</span>
+                  <span class="match__by" data-i18n="road.by">Algorithmics Prishtina by CAT</span>
+                  <span class="match__by" data-i18n="road.h4">72 academic hours</span>
+                  <span class="match__badge" data-i18n="road.won">WON</span>
+                </button>
+                <!-- Match stats: the topics, filled in from texts.js (road.s4, split at each |) -->
+                <div id="stats-4" class="match__stats" hidden>
+                  <p class="label" data-i18n="road.stats">Match stats</p>
+                  <ul data-i18n-list="road.s4"></ul>
+                </div>
+              </div>
+            </div>
+          </li>
+          <li class="match match--next" data-stop="5">
+            <p class="match__nextlabel" data-i18n="road.next">NEXT MATCH: ?</p>
+          </li>
+        </ol>
+        <!-- The ball that rolls along the path as you scroll -->
+        <span class="road__ball" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="11"/><path d="M12 6.5l5 3.6-1.9 5.9H8.9L7 10.1z"/></svg></span>
       </div>
     </section>
+
+    <!-- LED ad board, like the ones around a pitch (decoration: the same words are on the page) -->
+    <div class="ledstrip" aria-hidden="true">
+      <div class="ledstrip__track"><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span></div>
+    </div>
 
     <!-- ============ 4. FULL TIME (contact) ============ -->
     <section id="fulltime" class="section section--mesh section--fulltime" aria-labelledby="fulltime-title">
@@ -832,7 +900,7 @@ _|________________________|_
             '  .</pre>
         <div class="console">
           <p class="console__title label" data-i18n="ft.offPitch">OFF THE PITCH</p>
-          <pre class="console__code"><code><span class="console__line"><span class="console__prompt">&gt;&gt;&gt;</span> eros.hobbies</span><span class="console__line console__out" data-i18n="console.hobbies">['music', 'running', 'gym', 'football']</span><span class="console__line"><span class="console__prompt">&gt;&gt;&gt;</span> eros.supports</span><span class="console__line console__out" data-i18n="console.supports">'Inter (Lautaro)'</span><span class="console__line"><span class="console__prompt">&gt;&gt;&gt;</span> eros.status</span><span class="console__line console__out" data-i18n="console.status">'Building websites'</span></code></pre>
+          <pre class="console__code"><code><span class="console__line"><span class="console__prompt">&gt;&gt;&gt;</span> eros.hobbies</span><span class="console__line console__out" data-i18n="console.hobbies">['music', 'running', 'gym']</span><span class="console__line"><span class="console__prompt">&gt;&gt;&gt;</span> eros.supports</span><span class="console__line console__out" data-i18n="console.supports">'Inter (Lautaro)'</span><span class="console__line"><span class="console__prompt">&gt;&gt;&gt;</span> eros.status</span><span class="console__line console__out" data-i18n="console.status">'Building websites'</span></code></pre>
         </div>
         </div>
       </div>
@@ -896,11 +964,11 @@ _|________________________|_
         <p class="game__hint" data-i18n="game.hint">Or drag the ball and flick it at a corner.</p>
 
         <div class="game__controls">
-          <button class="shot" type="button" data-corner="left" data-i18n="game.left" data-i18n-aria="game.leftAria" aria-label="Shoot left">← LEFT</button>
-          <button class="shot" type="button" data-corner="centre" data-i18n="game.centre" data-i18n-aria="game.centreAria" aria-label="Shoot centre">CENTRE</button>
-          <button class="shot" type="button" data-corner="right" data-i18n="game.right" data-i18n-aria="game.rightAria" aria-label="Shoot right">RIGHT →</button>
+          <button class="shot btn-wipe" type="button" data-corner="left" data-i18n="game.left" data-i18n-aria="game.leftAria" aria-label="Shoot left">← LEFT</button>
+          <button class="shot btn-wipe" type="button" data-corner="centre" data-i18n="game.centre" data-i18n-aria="game.centreAria" aria-label="Shoot centre">CENTRE</button>
+          <button class="shot btn-wipe" type="button" data-corner="right" data-i18n="game.right" data-i18n-aria="game.rightAria" aria-label="Shoot right">RIGHT →</button>
         </div>
-        <button id="reset" class="game__reset" type="button" data-i18n="game.reset">Reset score</button>
+        <button id="reset" class="game__reset btn-wipe" type="button" data-i18n="game.reset">Reset score</button>
       </div>
     </section>
   </main>
@@ -916,6 +984,8 @@ _|________________________|_
       </div>
     </div>
     <p class="footer__copy container">© 2026 Eros Dika</p>
+    <!-- Final whistle: shows FULL TIME when you reach the bottom -->
+    <p class="led led--chip" aria-hidden="true"><span class="led__digits"><span class="dots footer__led">--:--</span></span></p>
     <!-- Big outline wordmark, decoration only -->
     <p class="wordmark" aria-hidden="true" data-i18n="footer.wordmark">FULL TIME</p>
   </footer>
@@ -940,7 +1010,6 @@ _|________________________|_
       <li><kbd>P</kbd><span data-i18n="keys.p">Jump to the penalty game</span></li>
       <li><kbd>S</kbd><span data-i18n="keys.s">Sound on/off</span></li>
       <li><kbd>T</kbd><span data-i18n="keys.t">Day or night match</span></li>
-      <li><kbd>C</kbd><span data-i18n="keys.c">Flip the player card</span></li>
       <li><kbd>?</kbd><span data-i18n="keys.help">Show this list</span></li>
     </ul>
     <!-- On/off for shortcuts (accessibility rule WCAG 2.1.4) -->
