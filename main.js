@@ -416,12 +416,11 @@ coach.addEventListener('click', () => (miniFor === coach ? closeMiniCard() : ope
 
 // b) Substitution: swap a bench player and a starter, with a 400ms run (FLIP:
 //    remember where they were, move them in the page, then animate from old to new spot)
-function substitute(playerIn, playerOut) {
+// fromRect = where the bench player was let go (after a drag), if it wasn't in its own spot
+function substitute(playerIn, playerOut, fromRect) {
   const slotIn = playerIn.closest('li');
   const slotOut = playerOut.closest('li');
-  const before = [playerIn.getBoundingClientRect(), playerOut.getBoundingClientRect()];
-  playerIn.style.transform = '';
-  playerIn.style.pointerEvents = '';
+  const before = [fromRect || playerIn.getBoundingClientRect(), playerOut.getBoundingClientRect()];
   slotOut.append(playerIn);
   slotIn.append(playerOut);
   [playerIn, playerOut].forEach((player, i) => {
@@ -436,6 +435,11 @@ function substitute(playerIn, playerOut) {
   // The 4th official's board: OUT in red, IN in the highlight colour, for 1.5s
   document.getElementById('sub-out').textContent = playerOut.dataset.num;
   document.getElementById('sub-in').textContent = playerIn.dataset.num;
+  const area = lineup.getBoundingClientRect();
+  const spot = slotOut.getBoundingClientRect();
+  // Above the swap, but always on screen and below the nav (about 80px tall)
+  const onScreen = Math.min(Math.max(spot.top - 110, 80), window.innerHeight - 120);
+  subboard.style.top = `${onScreen - area.top}px`;
   subboard.classList.add('is-on');
   clearTimeout(subTimer);
   subTimer = setTimeout(() => subboard.classList.remove('is-on'), 1500);
@@ -459,50 +463,90 @@ function playerUnder(event) {
 lineup.addEventListener('pointerdown', (event) => {
   const player = event.target.closest('.bench .player');
   if (!player || event.button > 0) return;
-  subDrag = { player, x: event.clientX, y: event.clientY, moving: false, target: null };
+  subDrag = { player, x: event.clientX, y: event.clientY, lastX: event.clientX, lastY: event.clientY, moving: false, target: null, ghost: null };
   player.setPointerCapture(event.pointerId);
 });
 
 lineup.addEventListener('pointermove', (event) => {
   if (!subDrag) return;
+  subDrag.lastX = event.clientX;
+  subDrag.lastY = event.clientY;
   const dx = event.clientX - subDrag.x;
   const dy = event.clientY - subDrag.y;
   if (!subDrag.moving) {
     if (Math.hypot(dx, dy) < 6) return;   // not a drag yet
     subDrag.moving = true;
-    subDrag.player.classList.add('is-dragging', 'is-picked');
-    subDrag.player.style.pointerEvents = 'none';   // so we can see what's underneath it
+    // A floating copy follows the finger (the bench row clips anything that leaves it);
+    // the real player waits, faded, on the bench
+    const box = subDrag.player.getBoundingClientRect();
+    const ghost = subDrag.player.cloneNode(true);
+    ghost.classList.add('player-ghost', 'is-picked');
+    ghost.removeAttribute('data-i18n-note');
+    ghost.setAttribute('aria-hidden', 'true');
+    ghost.style.left = `${box.left}px`;
+    ghost.style.top = `${box.top}px`;
+    document.body.append(ghost);
+    subDrag.ghost = ghost;
+    subDrag.player.classList.add('is-waiting');
     lineup.classList.add('is-subbing');
     closeMiniCard();
+    requestAnimationFrame(autoScroll);
   }
-  subDrag.player.style.transform = `translate(${dx}px, ${dy}px)`;
-  const target = playerUnder(event);
+  followFinger();
+}, { passive: true });
+
+// Moves the dragged player under the finger (also when the page has scrolled) and
+// marks the starter underneath it
+function followFinger() {
+  const dx = subDrag.lastX - subDrag.x;
+  const dy = subDrag.lastY - subDrag.y;
+  subDrag.ghost.style.transform = `translate(${dx}px, ${dy}px)`;
+  const target = playerUnder({ clientX: subDrag.lastX, clientY: subDrag.lastY });
   if (target !== subDrag.target) {
     if (subDrag.target) subDrag.target.classList.remove('is-target');
     if (target) target.classList.add('is-target');
     subDrag.target = target;
   }
-});
+}
+
+// On a phone the bench and the pitch don't fit on one screen: near the top or bottom
+// edge the page scrolls by itself, faster the closer the finger is to the edge
+function autoScroll() {
+  if (!subDrag || !subDrag.moving) return;
+  const EDGE = 90;
+  const y = subDrag.lastY;
+  let speed = 0;
+  if (y < EDGE) speed = -(EDGE - y) / 6;
+  else if (y > window.innerHeight - EDGE) speed = (y - (window.innerHeight - EDGE)) / 6;
+  if (speed) {
+    window.scrollBy({ top: speed, behavior: 'instant' });   // not the page's smooth scrolling: it would lag behind
+    followFinger();
+  }
+  requestAnimationFrame(autoScroll);
+}
 
 function endSubDrag(cancelled) {
   if (!subDrag) return;
-  const { player, moving, target } = subDrag;
+  const { player, moving, target, ghost } = subDrag;
   subDrag = null;
   if (!moving) return;   // it was a tap: the click handler opens the card
-  player.classList.remove('is-dragging');
+  const dropped = ghost.getBoundingClientRect();
+  ghost.remove();
+  player.classList.remove('is-waiting');
   player.dataset.dragged = 'true';   // swallow the click that follows the drag
   if (target && !cancelled) {
-    substitute(player, target);
+    substitute(player, target, dropped);
     return;
   }
   // Dropped somewhere else: it runs back to the bench
-  const from = player.style.transform;
-  player.style.transform = '';
-  player.style.pointerEvents = '';
   player.classList.remove('is-picked');
   lineup.classList.remove('is-subbing');
   if (target) target.classList.remove('is-target');
-  if (!reduceMotion) player.animate([{ transform: from }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  const home = player.getBoundingClientRect();
+  if (!reduceMotion) {
+    player.animate([{ transform: `translate(${dropped.left - home.left}px, ${dropped.top - home.top}px)` }, { transform: 'none' }],
+      { duration: 300, easing: 'cubic-bezier(.22, 1, .36, 1)' });
+  }
 }
 lineup.addEventListener('pointerup', () => endSubDrag(false));
 lineup.addEventListener('pointercancel', () => endSubDrag(true));
@@ -1433,8 +1477,9 @@ function kickStep(dt) {
     return false;
   }
   // Bounce off the outer lines (losing a bit of speed)
-  if (kick.x < R) { kick.x = R + (R - kick.x); kick.vx = Math.abs(kick.vx) * 0.7; }
-  if (kick.x > 1050 - R) { kick.x = 1050 - R - (kick.x - (1050 - R)); kick.vx = -Math.abs(kick.vx) * 0.7; }
+  // (between the posts there is no line to bounce off: the ball rolls on into the goal)
+  if (kick.x < R && !betweenPosts) { kick.x = R + (R - kick.x); kick.vx = Math.abs(kick.vx) * 0.7; }
+  if (kick.x > 1050 - R && !betweenPosts) { kick.x = 1050 - R - (kick.x - (1050 - R)); kick.vx = -Math.abs(kick.vx) * 0.7; }
   if (kick.y < R) { kick.y = R + (R - kick.y); kick.vy = Math.abs(kick.vy) * 0.7; }
   if (kick.y > 680 - R) { kick.y = 680 - R - (kick.y - (680 - R)); kick.vy = -Math.abs(kick.vy) * 0.7; }
 

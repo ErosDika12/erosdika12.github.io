@@ -1308,7 +1308,15 @@ html[data-theme="day"] .mesh { display: none; }
 .player.is-picked { opacity: 1 !important; }
 .player.is-target .player__shirt { transform: scale(1.25); }
 .player.is-target .player__shirt path { stroke: var(--red); stroke-width: 2.5; }
-.player.is-dragging { z-index: 5; cursor: grabbing; }
+/* The floating copy you drag (it lives in <body>, so nothing clips it) */
+.player-ghost {
+  position: fixed;
+  z-index: 95;
+  margin: 0;
+  pointer-events: none;
+  cursor: grabbing;
+}
+.player.is-waiting { opacity: .3 !important; }
 .lineup.is-subbing .players .player { cursor: copy; }
 
 /* The coach, on the touchline at the halfway line */
