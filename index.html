@@ -728,14 +728,52 @@
           </ul>
           <div id="plaque-stem" class="plaque" hidden>
             <p class="plaque__name" data-i18n="honours.stem">Gold medal in STEM for programming</p>
-            <!-- TODO: add the issuer and year when you have them (honours.plaqueTodo in texts.js) -->
-            <p class="plaque__meta" data-i18n="honours.plaqueTodo">Year and event to be added.</p>
+            <p class="plaque__meta">2025</p>
           </div>
         </div>
-        <!-- TODO: your certificates go on these two shelves: one <li> with a medal per certificate,
-             with its real name, issuer and year. Nothing is invented here, so they stay empty for now. -->
-        <div class="cabinet__shelf"><ul class="cabinet__row"></ul></div>
-        <div class="cabinet__shelf"><ul class="cabinet__row"></ul></div>
+        <!-- Certificates: one shelf each. A new one = a new medal <li> on a shelf. -->
+        <div class="cabinet__shelf">
+          <ul class="cabinet__row">
+            <li>
+              <button class="cab-trophy" type="button" aria-expanded="false" aria-controls="plaque-python" data-i18n-aria="honours.python" aria-label="Python Master certificate">
+                <!-- A medal on a ribbon -->
+                <svg class="cab-trophy__icon" viewBox="0 0 48 64" aria-hidden="true">
+                  <path d="M14 2 L22 26 M34 2 L26 26 M10 2 H18 M30 2 H38"/>
+                  <circle cx="24" cy="42" r="16"/>
+                  <circle cx="24" cy="42" r="10"/>
+                  <path d="M24 36 l1.8 3.7 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 z"/>
+                </svg>
+                <span class="cab-trophy__glint" aria-hidden="true"></span>
+              </button>
+            </li>
+          </ul>
+          <div id="plaque-python" class="plaque" hidden>
+            <p class="plaque__name" data-i18n="honours.python">Python Master certificate</p>
+            <!-- TODO: add who gave the certificate next to the year, e.g. "Course name · 2026" -->
+            <p class="plaque__meta">2026</p>
+          </div>
+        </div>
+        <div class="cabinet__shelf">
+          <ul class="cabinet__row">
+            <li>
+              <button class="cab-trophy" type="button" aria-expanded="false" aria-controls="plaque-ai" data-i18n-aria="honours.ai" aria-label="AI Engineering certificate">
+                <!-- A medal on a ribbon -->
+                <svg class="cab-trophy__icon" viewBox="0 0 48 64" aria-hidden="true">
+                  <path d="M14 2 L22 26 M34 2 L26 26 M10 2 H18 M30 2 H38"/>
+                  <circle cx="24" cy="42" r="16"/>
+                  <circle cx="24" cy="42" r="10"/>
+                  <path d="M24 36 l1.8 3.7 4 .6 -2.9 2.8 .7 4 -3.6 -1.9 -3.6 1.9 .7 -4 -2.9 -2.8 4 -.6 z"/>
+                </svg>
+                <span class="cab-trophy__glint" aria-hidden="true"></span>
+              </button>
+            </li>
+          </ul>
+          <div id="plaque-ai" class="plaque" hidden>
+            <p class="plaque__name" data-i18n="honours.ai">AI Engineering certificate</p>
+            <!-- TODO: add who gave the certificate next to the year, e.g. "Course name · 2026" -->
+            <p class="plaque__meta">2026</p>
+          </div>
+        </div>
       </div>
     </section>
 
