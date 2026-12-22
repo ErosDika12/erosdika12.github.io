@@ -1054,8 +1054,6 @@ html[data-theme="day"] .mesh { display: none; }
 .event__facts { display: grid; gap: var(--s-2); margin-top: var(--s-4); }
 .event__facts div { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); gap: var(--s-3); align-items: baseline; }
 .event__facts dd { line-height: 1.45; }
-/* A fact that has no text yet (the KOS ICT result) hides its whole row, label included */
-.event__facts div:has(> dd:empty) { display: none; }
 html[lang="sq"] .event__facts div { grid-template-columns: 8rem minmax(0, 1fr); }
 
 .event__links { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); max-width: none; }

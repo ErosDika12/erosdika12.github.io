@@ -45,11 +45,6 @@ const KICKOFF = new Date(2024, 9, 1, 0, 0, 0);
 
 const EMAIL = 'erosdika007@gmail.com';
 
-// The Human Network demo (KOS ICT) is offline while its database is down.
-// false = its "Visit site" link and its Ctrl K command stay hidden; the card still shows.
-// To turn it on: set true here, and remove hidden from #hn-demo in cv.html (see docs/decisions.md).
-const HUMAN_NETWORK_LIVE = false;
-
 
 /* ---------- 2. Language (EN / SQ) ---------- */
 // All the words are in texts.js. Elements say which text they want:
@@ -2200,8 +2195,6 @@ const COMMANDS = [
   { label: 'cmd.contact', icon: 'go', moves: true, run: () => goToSection('fulltime') },
   { label: 'cmd.visitSs', icon: 'visit', run: () => { window.location.href = 'https://seven-summits-lounge.vercel.app/'; } },
   { label: 'cmd.visitSchool', icon: 'visit', run: () => { window.location.href = 'https://mitrushkuteli.com/'; } },
-  // Only in the list while the demo is live (HUMAN_NETWORK_LIVE, section 1)
-  ...(HUMAN_NETWORK_LIVE ? [{ label: 'cmd.visitKos', icon: 'visit', run: () => { window.location.href = 'https://human-network-omega.vercel.app/'; } }] : []),
   { label: 'cmd.visitTaverna', icon: 'visit', run: () => { window.location.href = 'https://taverna-menata-production.up.railway.app/'; } },
   { label: 'cmd.copyEmail', icon: 'copy', kbd: 'E', run: () => copyEmail() },
   { label: 'cmd.cv', icon: 'download', kbd: 'D', run: () => SHORTCUTS.d() },
@@ -2228,8 +2221,8 @@ function fuzzyScore(query, label) {
   let score = 0;
   let from = 0;
   let last = -2;
-  // The letter search below takes the first match it finds, so "kos" picks the k in
-  // "networK" and misses "KOS" further on. Typed text found word for word wins outright.
+  // The letter search below takes the first match it finds, which can be a poor one
+  // (a letter in the middle of a word). Typed text found word for word wins outright.
   if (text.includes(plain(query))) score += 10;
   // A word in the label that starts with what you typed ("the" in "Switch theme") scores extra too.
   if (text.split(/[\s(/]+/).some((word) => word.startsWith(plain(query)))) score += 6;
@@ -2387,7 +2380,7 @@ const GH_URL = 'https://api.github.com/users/ErosDika12/repos?sort=pushed&per_pa
 const GH_CACHE = 'matchday-github';
 const GH_HOUR = 60 * 60 * 1000;
 // Repos the card never shows: this site itself (it would always be the newest)
-const GH_SKIP = ['erosdika12.github.io'];
+const GH_SKIP = ['erosdika12.github.io', 'humankosict'];   // lower case: names are compared in lower case
 let ghRepos = null;   // the 3 projects, once loaded
 
 // "2 days ago" / "2 ditë më parë": picks the biggest unit that fits.
@@ -2523,7 +2516,6 @@ function setUpOffline() {
 
 
 /* ---------- Start up ---------- */
-if (HUMAN_NETWORK_LIVE) document.getElementById('hn-visit').hidden = false;
 applyLanguage();
 setShortcuts(shortcutsOn);
 setSound(soundOn);
