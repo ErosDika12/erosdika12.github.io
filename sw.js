@@ -6,10 +6,10 @@
      the saved copy is only used offline.
    - Everything else (CSS, JS, fonts, pictures, the CV): saved copy first, it's faster.
    - The GitHub API and other sites are never touched: they go straight to the network.
-   To update the saved files after a change: change VERSION below.
+   VERSION is set automatically by docs/tools/bump-sw.js (run before every commit).
    ========================================================= */
 
-const VERSION = 'matchday-v1';
+const VERSION = 'matchday-20261222-1149-d2d0231';
 
 // Saved when the service worker is installed
 const FILES = [

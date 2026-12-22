@@ -2372,9 +2372,8 @@ const ghList = ghCard.querySelector('.gh-card__repos');
 const GH_URL = 'https://api.github.com/users/ErosDika12/repos?sort=pushed&per_page=6';
 const GH_CACHE = 'matchday-github';
 const GH_HOUR = 60 * 60 * 1000;
-// Repos the card never shows: this site itself, and the school site (its name and description
-// spell out the school's name, which stays off this page, like on the cropped screenshot)
-const GH_SKIP = ['erosdika12.github.io', 'mitrush-kuteli'];
+// Repos the card never shows: this site itself (it would always be the newest)
+const GH_SKIP = ['erosdika12.github.io'];
 let ghRepos = null;   // the 3 projects, once loaded
 
 // "2 days ago" / "2 ditë më parë": picks the biggest unit that fits.

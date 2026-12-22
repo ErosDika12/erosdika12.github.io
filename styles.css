@@ -2786,9 +2786,11 @@ button:active,
 .local-time { min-height: 1.5em; color: var(--muted); }
 .local-time time { color: var(--text); font-variant-numeric: tabular-nums; font-family: var(--mono); }
 .qr { margin: 0; display: grid; justify-items: center; gap: var(--s-2); }
-.qr__code { display: block; width: 160px; height: 160px; border-radius: var(--r-sm); border: 1px solid var(--line-soft); }
-.qr__bg { fill: var(--surface); }
-.qr__dots { fill: var(--text); }
+/* Always black on white, in both themes: every phone scanner reads it without an "inverted" mode.
+   The white border around the code (4 squares wide, drawn inside the SVG) is the quiet zone scanners need. */
+.qr__code { display: block; width: 160px; height: 160px; border-radius: var(--r-md); }
+.qr__bg { fill: #fff; }
+.qr__dots { fill: #000; }
 
 /* ---------- 30. GitHub card (About me) ---------- */
 .gh-card {
