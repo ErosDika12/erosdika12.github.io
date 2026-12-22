@@ -52,6 +52,8 @@
   <!-- Favicon -->
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <!-- Lets the browser install the site as an app (name, icons, colours) -->
+  <link rel="manifest" href="manifest.webmanifest">
 
   <!-- Fonts: Manrope for headings and text, JetBrains Mono for scoreboard labels.
        They live in assets/fonts (no Google servers needed, faster on phones).
@@ -104,6 +106,10 @@
           <li><a class="roll" href="#fulltime" data-i18n="nav.contact" data-text="Contact">Contact</a></li>
         </ul>
       </nav>
+      <!-- Command menu: this button, Ctrl+K (Cmd+K on a Mac) or the / key. main.js writes the right keys. -->
+      <button id="open-cmdk" class="cmdk-btn" type="button" aria-haspopup="dialog" data-i18n-aria="cmdk.open" aria-label="Open the command menu">
+        <span class="cmdk-btn__keys" aria-hidden="true">Ctrl K</span>
+      </button>
       <!-- Language switch EN / SQ -->
       <button id="lang-toggle" class="lang" type="button" data-i18n-aria="lang.aria" aria-label="EN / SQ, switch language to Albanian">
         <span class="lang__opt" data-lang="en">EN</span>
@@ -158,6 +164,8 @@
 
           <h1 class="hero__name">Eros Dika</h1>
           <p class="hero__role" data-i18n="hero.role">I build modern websites for businesses in Kosovo.</p>
+          <!-- Only on paper: links can't be clicked there, so the addresses are written out -->
+          <p class="print-only print-contact">erosdika007@gmail.com · erosdika12.github.io · github.com/ErosDika12 · linkedin.com/in/eros-dika</p>
 
 
           <!-- Main call to action. The corner marks (viewfinder) appear on hover. -->
@@ -286,33 +294,6 @@
 
     </section>
 
-    <!-- ============ INTERVIEW ============
-         Hidden until you write the answers.
-         TODO: write the three answers in texts.js (interview.a1, a2, a3, in English and Albanian),
-         then delete the word "hidden" below. -->
-    <section id="interview" class="section container" aria-labelledby="interview-title" hidden>
-      <div class="section__head">
-        <div class="section__mark">
-          <span class="section__num" aria-hidden="true"></span>
-          <p class="label scramble" data-i18n="interview.label">INTERVIEW</p>
-        </div>
-        <h2 id="interview-title" class="section__title"><span class="mask" data-i18n="interview.title">Three questions</span></h2>
-      </div>
-      <dl class="interview">
-        <div class="interview__item" data-reveal>
-          <dt data-i18n="interview.q1">How did it start?</dt>
-          <dd data-i18n="interview.a1"></dd>
-        </div>
-        <div class="interview__item" data-reveal>
-          <dt data-i18n="interview.q2">What do you like building most?</dt>
-          <dd data-i18n="interview.a2"></dd>
-        </div>
-        <div class="interview__item" data-reveal>
-          <dt data-i18n="interview.q3">What's next?</dt>
-          <dd data-i18n="interview.a3"></dd>
-        </div>
-      </dl>
-    </section>
 
     <!-- ============ PROJECTS (timeline, newest first) ============ -->
     <section id="match" class="section container" aria-labelledby="match-title">
@@ -332,7 +313,7 @@
 
         <ol class="timeline__list">
           <!-- Seven Summits (in progress) -->
-          <li class="event">
+          <li id="ev-ss" class="event">
             <p class="event__minute"><span class="live scramble" data-i18n="ev.now">NOW</span></p>
             <div class="event__body">
               <button class="thumb thumb--btn" type="button" data-cursor="view" data-name="Seven Summits"
@@ -351,7 +332,6 @@
                 </dl>
                 <p class="event__links">
                   <a class="roll event__link" href="https://seven-summits-lounge.vercel.app/" data-i18n="ev.visit" data-i18n-aria="ev.ss.aria" aria-label="Visit the Seven Summits website" data-text="Visit site →">Visit site →</a>
-                  <a class="roll event__link" href="projects/seven-summits.html" data-i18n="ev.case" data-i18n-aria="ev.ss.caseAria" aria-label="Read the Seven Summits case study" data-text="Read the case study →">Read the case study →</a>
                 </p>
               </div>
             </div>
@@ -377,7 +357,6 @@
                 </dl>
                 <p class="event__links">
                   <a class="roll event__link" href="https://mitrushkuteli.com/" data-i18n="ev.visit" data-i18n-aria="ev.school.aria" aria-label="Visit the school website" data-text="Visit site →">Visit site →</a>
-                  <a class="roll event__link" href="projects/school.html" data-i18n="ev.case" data-i18n-aria="ev.school.caseAria" aria-label="Read the school website case study" data-text="Read the case study →">Read the case study →</a>
                 </p>
               </div>
             </div>
@@ -403,7 +382,6 @@
                 </dl>
                 <p class="event__links">
                   <a class="roll event__link" href="https://taverna-menata-production.up.railway.app/" data-i18n="ev.visit" data-i18n-aria="ev.taverna.aria" aria-label="Visit the Taverna Menata website" data-text="Visit site →">Visit site →</a>
-                  <a class="roll event__link" href="projects/taverna-menata.html" data-i18n="ev.case" data-i18n-aria="ev.taverna.caseAria" aria-label="Read the Taverna Menata case study" data-text="Read the case study →">Read the case study →</a>
                 </p>
               </div>
             </div>
@@ -422,12 +400,6 @@
         </ol>
       </div>
 
-      <!-- Client quote. Hidden until there is a real quote: see the TODO in texts.js. -->
-      <figure class="quote" data-i18n-aria="quote.aria" aria-label="What a client says" hidden>
-        <svg class="quote__marks" viewBox="0 0 64 48" aria-hidden="true"><path d="M0 48V28C0 12 8 3 24 0l3 7C17 10 13 16 13 24h11v24zm37 0V28c0-16 8-25 24-28l3 7c-10 3-14 9-14 17h11v24z"/></svg>
-        <blockquote class="quote__text"><p data-i18n="quote.text"></p></blockquote>
-        <figcaption class="quote__by"><span class="quote__name" data-i18n="quote.name"></span> <span class="quote__business label" data-i18n="quote.business"></span></figcaption>
-      </figure>
     </section>
 
     <!-- ============ CERTIFICATES AND AWARDS ============
@@ -763,7 +735,7 @@
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 8h18M8 21h8M12 17v4"/></svg>
             <h3 class="service__title" data-i18n="services.new.title"></h3>
             <p class="service__text" data-i18n="services.new.text"></p>
-            <a class="roll event__link" href="projects/seven-summits.html" data-i18n="services.new.proof" data-text="See Seven Summits Lounge">See Seven Summits Lounge</a>
+            <a class="roll event__link" href="#ev-ss" data-i18n="services.new.proof" data-text="See Seven Summits Lounge">See Seven Summits Lounge</a>
           </li>
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M4 13a8 8 0 0 0 14.5 4.5L21 15M3 4v5h5M21 20v-5h-5"/></svg>
@@ -792,6 +764,13 @@
       <div class="about__side">
         <p class="about__text" data-i18n="about.text">I'm Eros, a 14-year-old programmer from Prishtina. I work on both the frontend and the backend, with HTML, CSS, Python and AI engineering. I build websites for real businesses in Kosovo, and I speak Albanian and English.</p>
         <p class="about__hint" data-i18n="room.hint">Open my locker: pick something to see what it says about me.</p>
+        <!-- Live from GitHub: main.js asks api.github.com only when this card scrolls into view -->
+        <div id="gh-card" class="gh-card">
+          <p class="gh-card__title label" data-i18n="gh.title">On GitHub</p>
+          <p class="gh-card__last" hidden></p>
+          <ul class="gh-card__repos" data-i18n-aria="gh.reposAria" aria-label="My most recently updated projects" hidden></ul>
+          <a class="arrow-link gh-card__all" href="https://github.com/ErosDika12"><span data-i18n="gh.fallback">See my code on GitHub</span> <span aria-hidden="true">→</span></a>
+        </div>
       </div>
 
       <div class="locker-stage">
@@ -903,6 +882,21 @@
           <a class="arrow-link" href="https://www.linkedin.com/in/eros-dika/">LinkedIn <span aria-hidden="true">→</span></a>
         </div>
 
+        <!-- Save my contact (a small vCard file), the time in Prishtina, and a QR code to this site -->
+        <div class="card-row" data-reveal>
+          <div class="card-row__text">
+            <a id="save-contact" class="btn-fill" href="assets/eros-dika.vcf" download="eros-dika.vcf" data-i18n="ft.saveContact">Save my contact</a>
+            <!-- main.js writes "It's 11:20 in Prishtina" and updates it every minute -->
+            <p id="local-time" class="local-time"></p>
+          </div>
+          <figure class="qr">
+            <!-- QR:START (made by docs/tools/make-qr.js, don't edit by hand) -->
+            <svg class="qr__code" viewBox="0 0 37 37" width="160" height="160" role="img" shape-rendering="crispEdges" data-i18n-aria="qr.aria" aria-label="QR code that opens erosdika12.github.io"><rect class="qr__bg" width="37" height="37"/><path class="qr__dots" d="M4 4h7v1h-7zM13 4h1v1h-1zM15 4h1v1h-1zM19 4h6v1h-6zM26 4h7v1h-7zM4 5h1v1h-1zM10 5h1v1h-1zM13 5h4v1h-4zM22 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM4 6h1v1h-1zM6 6h3v1h-3zM10 6h1v1h-1zM12 6h4v1h-4zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h1v1h-1zM28 6h3v1h-3zM32 6h1v1h-1zM4 7h1v1h-1zM6 7h3v1h-3zM10 7h1v1h-1zM12 7h1v1h-1zM15 7h2v1h-2zM20 7h2v1h-2zM24 7h1v1h-1zM26 7h1v1h-1zM28 7h3v1h-3zM32 7h1v1h-1zM4 8h1v1h-1zM6 8h3v1h-3zM10 8h1v1h-1zM12 8h2v1h-2zM16 8h4v1h-4zM23 8h2v1h-2zM26 8h1v1h-1zM28 8h3v1h-3zM32 8h1v1h-1zM4 9h1v1h-1zM10 9h1v1h-1zM12 9h1v1h-1zM15 9h6v1h-6zM24 9h1v1h-1zM26 9h1v1h-1zM32 9h1v1h-1zM4 10h7v1h-7zM12 10h1v1h-1zM14 10h1v1h-1zM16 10h1v1h-1zM18 10h1v1h-1zM20 10h1v1h-1zM22 10h1v1h-1zM24 10h1v1h-1zM26 10h7v1h-7zM12 11h1v1h-1zM17 11h1v1h-1zM19 11h1v1h-1zM4 12h1v1h-1zM6 12h5v1h-5zM13 12h4v1h-4zM18 12h2v1h-2zM21 12h1v1h-1zM23 12h1v1h-1zM26 12h5v1h-5zM5 13h1v1h-1zM8 13h1v1h-1zM11 13h1v1h-1zM14 13h3v1h-3zM19 13h2v1h-2zM22 13h7v1h-7zM32 13h1v1h-1zM5 14h1v1h-1zM7 14h1v1h-1zM10 14h3v1h-3zM16 14h1v1h-1zM21 14h2v1h-2zM24 14h1v1h-1zM27 14h1v1h-1zM4 15h1v1h-1zM6 15h1v1h-1zM9 15h1v1h-1zM12 15h1v1h-1zM16 15h1v1h-1zM18 15h1v1h-1zM20 15h1v1h-1zM22 15h4v1h-4zM28 15h2v1h-2zM31 15h1v1h-1zM5 16h2v1h-2zM9 16h2v1h-2zM13 16h4v1h-4zM20 16h3v1h-3zM27 16h1v1h-1zM29 16h2v1h-2zM5 17h1v1h-1zM7 17h2v1h-2zM13 17h2v1h-2zM16 17h4v1h-4zM21 17h8v1h-8zM32 17h1v1h-1zM4 18h4v1h-4zM10 18h1v1h-1zM12 18h1v1h-1zM17 18h5v1h-5zM25 18h3v1h-3zM29 18h2v1h-2zM4 19h2v1h-2zM7 19h2v1h-2zM13 19h2v1h-2zM16 19h2v1h-2zM19 19h1v1h-1zM22 19h3v1h-3zM27 19h1v1h-1zM31 19h1v1h-1zM4 20h2v1h-2zM7 20h1v1h-1zM10 20h4v1h-4zM16 20h1v1h-1zM18 20h2v1h-2zM21 20h1v1h-1zM23 20h1v1h-1zM29 20h2v1h-2zM4 21h1v1h-1zM6 21h3v1h-3zM11 21h1v1h-1zM13 21h1v1h-1zM15 21h2v1h-2zM19 21h5v1h-5zM25 21h4v1h-4zM30 21h1v1h-1zM32 21h1v1h-1zM4 22h1v1h-1zM6 22h3v1h-3zM10 22h3v1h-3zM15 22h1v1h-1zM22 22h1v1h-1zM25 22h2v1h-2zM30 22h1v1h-1zM4 23h1v1h-1zM7 23h1v1h-1zM9 23h1v1h-1zM13 23h2v1h-2zM18 23h1v1h-1zM20 23h1v1h-1zM23 23h1v1h-1zM26 23h1v1h-1zM28 23h1v1h-1zM31 23h1v1h-1zM4 24h1v1h-1zM6 24h2v1h-2zM10 24h1v1h-1zM13 24h1v1h-1zM20 24h2v1h-2zM24 24h5v1h-5zM30 24h3v1h-3zM12 25h2v1h-2zM15 25h5v1h-5zM21 25h4v1h-4zM28 25h5v1h-5zM4 26h7v1h-7zM14 26h1v1h-1zM16 26h6v1h-6zM23 26h2v1h-2zM26 26h1v1h-1zM28 26h3v1h-3zM4 27h1v1h-1zM10 27h1v1h-1zM12 27h2v1h-2zM15 27h1v1h-1zM17 27h1v1h-1zM19 27h1v1h-1zM24 27h1v1h-1zM28 27h1v1h-1zM4 28h1v1h-1zM6 28h3v1h-3zM10 28h1v1h-1zM12 28h4v1h-4zM18 28h2v1h-2zM21 28h2v1h-2zM24 28h5v1h-5zM30 28h1v1h-1zM32 28h1v1h-1zM4 29h1v1h-1zM6 29h3v1h-3zM10 29h1v1h-1zM12 29h1v1h-1zM14 29h2v1h-2zM19 29h5v1h-5zM27 29h1v1h-1zM29 29h2v1h-2zM4 30h1v1h-1zM6 30h3v1h-3zM10 30h1v1h-1zM12 30h2v1h-2zM15 30h1v1h-1zM21 30h1v1h-1zM25 30h7v1h-7zM4 31h1v1h-1zM10 31h1v1h-1zM17 31h2v1h-2zM20 31h1v1h-1zM23 31h3v1h-3zM27 31h3v1h-3zM31 31h1v1h-1zM4 32h7v1h-7zM12 32h1v1h-1zM18 32h1v1h-1zM22 32h1v1h-1zM27 32h2v1h-2zM30 32h1v1h-1z"/></svg>
+            <!-- QR:END -->
+            <figcaption class="qr__label label" data-i18n="qr.label">Scan to open my CV</figcaption>
+          </figure>
+        </div>
+
         <!-- Off the pitch, as a small Python console. Real text: you can copy it. -->
         <div class="console-wrap" data-reveal>
         <!-- A tiny goal drawn with letters (decoration) -->
@@ -1008,6 +1002,13 @@ _|________________________|_
     <p class="wordmark" aria-hidden="true" data-i18n="footer.wordmark">FULL TIME</p>
   </footer>
 
+  <!-- Phones only: a slim bar with the two main actions. main.js slides it up after the hero
+       and hides it in Contact and the penalty game. "inert" = not clickable or focusable while hidden. -->
+  <aside class="hirebar" data-i18n-aria="hire.aria" aria-label="Quick contact" inert>
+    <a class="hirebar__btn hirebar__btn--main" href="mailto:erosdika007@gmail.com" data-i18n="ft.emailMe">Email me</a>
+    <a class="hirebar__btn" href="assets/Eros-Dika-CV.pdf" download="Eros-Dika-CV.pdf" data-i18n="cv.download">Download CV</a>
+  </aside>
+
   <!-- Back to top: appears after you scroll past the hero -->
   <a class="backtop" href="#top"><span aria-hidden="true">↑</span> <span data-i18n="backtop">Back to top</span></a>
 
@@ -1028,6 +1029,8 @@ _|________________________|_
       <li><kbd>P</kbd><span data-i18n="keys.p">Jump to the penalty game</span></li>
       <li><kbd>S</kbd><span data-i18n="keys.s">Sound on/off</span></li>
       <li><kbd>T</kbd><span data-i18n="keys.t">Day or night theme</span></li>
+      <li><kbd class="cmdk-keys">Ctrl K</kbd><span data-i18n="keys.cmdk">Open the command menu</span></li>
+      <li><kbd>/</kbd><span data-i18n="keys.cmdk">Open the command menu</span></li>
       <li><kbd>?</kbd><span data-i18n="keys.help">Show this list</span></li>
     </ul>
     <!-- On/off for shortcuts (accessibility rule WCAG 2.1.4) -->
@@ -1038,6 +1041,21 @@ _|________________________|_
     <button class="dialog__close" type="button" data-i18n-aria="keys.close" aria-label="Close">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
     </button>
+  </dialog>
+
+  <!-- Command menu. A search box over a dimmed page; main.js fills the list and filters it as you type.
+       Combobox pattern: the text box keeps focus, the arrow keys move the highlighted row
+       (aria-activedescendant tells screen readers which row that is). -->
+  <dialog id="cmdk" class="cmdk" role="dialog" aria-modal="true" data-i18n-aria="cmdk.title" aria-label="Command menu">
+    <div class="cmdk__search">
+      <svg class="cmdk__glass" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+      <input id="cmdk-input" class="cmdk__input" type="text" role="combobox" aria-expanded="true" aria-controls="cmdk-list"
+             aria-autocomplete="list" autocomplete="off" spellcheck="false"
+             data-i18n-aria="cmdk.label" aria-label="Type a command or search" data-i18n-placeholder="cmdk.placeholder" placeholder="Type a command">
+      <button class="cmdk__esc" type="button" data-i18n-aria="cmdk.close" aria-label="Close">Esc</button>
+    </div>
+    <ul id="cmdk-list" class="cmdk__list" role="listbox" data-i18n-aria="cmdk.results" aria-label="Commands"></ul>
+    <p class="cmdk__empty" data-i18n="cmdk.empty" hidden>No matching command</p>
   </dialog>
 
   <!-- Screenshot pop-up. main.js fills it in and makes the image fly in from its card. -->

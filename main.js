@@ -25,6 +25,11 @@
    23. Hero intro (once per session)
    24. LED ad boards
    25. Scoreboard titles + button ripples
+   26. Command menu (Ctrl K)
+   27. The time in Prishtina
+   28. GitHub card
+   29. Hire bar (phones)
+   30. Works offline (service worker)
    ========================================================= */
 
 /* ---------- 1. Settings ---------- */
@@ -71,6 +76,10 @@ function applyLanguage() {
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
     el.setAttribute('aria-label', t(el.dataset.i18nAria));
   });
+  //   data-i18n-placeholder="key" -> the grey hint inside a text box
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
   document.querySelectorAll('[data-i18n-note]').forEach((el) => {
     el.dataset.note = t(el.dataset.i18nNote);
   });
@@ -100,6 +109,8 @@ function refreshCodeTexts() {
   if (outItem) lockerCaption.textContent = t(outItem.dataset.lineKey);
   if (fullTimeShown) footerLed.textContent = t('led.fulltime');
   measureLedStrips();
+  updateLocalTime();
+  renderGitHub();
 }
 
 const langToggle = document.getElementById('lang-toggle');
@@ -203,6 +214,7 @@ function onScroll() {
 
   nav.classList.toggle('is-scrolled', window.scrollY > 10);
   backTop.classList.toggle('is-visible', window.scrollY > hero.offsetHeight);
+  updateHireBar();
   scrollQueued = false;
 }
 
@@ -721,7 +733,7 @@ function initTheme() {
 
 
 /* ---------- 9. Keyboard shortcuts ---------- */
-// G GitHub · L LinkedIn · E copy email · D download CV · P penalty game · S sound · T theme · ? this list
+// G GitHub · L LinkedIn · E copy email · D download CV · P penalty game · S sound · T theme · ? this list · / command menu
 // They can be switched off in the ? popup (accessibility rule WCAG 2.1.4).
 
 const dialog = document.getElementById('shortcuts');
@@ -751,18 +763,19 @@ const SHORTCUTS = {
   g: () => { window.location.href = 'https://github.com/ErosDika12'; },
   l: () => { window.location.href = 'https://www.linkedin.com/in/eros-dika/'; },
   e: () => copyEmail(),
-  d: () => document.querySelector('a[download]').click(),   // same as the Download CV button
+  d: () => document.querySelector('a[download="Eros-Dika-CV.pdf"]').click(),   // same as the Download CV button
   p: () => {
     document.getElementById('extra').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
     document.querySelector('.shot').focus({ preventScroll: true });
   },
   s: () => toggleSound(),
   t: () => toggleTheme(navThemeBtn),   // the circle grows from the nav switch
-  '?': () => { if (!dialog.open) dialog.showModal(); }
+  '?': () => { if (!dialog.open) dialog.showModal(); },
+  '/': () => openCommandMenu()
 };
 
 document.addEventListener('keydown', (event) => {
-  if (dialog.open || lightbox.open) return;
+  if (dialog.open || lightbox.open || cmdk.open) return;
   if (event.ctrlKey || event.altKey || event.metaKey) return;     // leave browser shortcuts alone
   const target = event.target;
   if (target.closest('input, textarea, select, [contenteditable="true"]')) return;  // typing
@@ -2125,6 +2138,377 @@ document.addEventListener('pointerdown', (event) => {
 });
 
 
+/* ---------- 26. Command menu (Ctrl+K, Cmd+K or /) ----------
+   A search box with every action of the site. Type to filter, arrow keys to move,
+   Enter to run, Esc to close. The text box keeps focus the whole time; the highlighted
+   row is announced through aria-activedescendant (the "combobox + listbox" pattern). */
+
+const cmdk = document.getElementById('cmdk');
+const cmdkInput = document.getElementById('cmdk-input');
+const cmdkList = document.getElementById('cmdk-list');
+const cmdkEmpty = cmdk.querySelector('.cmdk__empty');
+const cmdkEsc = cmdk.querySelector('.cmdk__esc');
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent);
+let cmdkRows = [];        // the commands shown right now, in order
+let cmdkActive = 0;       // index of the highlighted row
+let cmdkReturn = null;    // where focus goes back to when the menu closes
+
+// Ctrl K on Windows and Linux, ⌘K on a Mac
+document.querySelectorAll('.cmdk-btn__keys, .cmdk-keys').forEach((el) => {
+  el.textContent = isMac ? '⌘K' : 'Ctrl K';
+});
+
+// Line icons (24x24, drawn with the same stroke as the nav icons)
+const CMD_ICONS = {
+  go: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  visit: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+  download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
+  contact: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M15 10h3M15 13.5h3"/>',
+  code: '<path d="m8 7-5 5 5 5M16 7l5 5-5 5"/>',
+  person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.6 3.6-5.5 7-5.5s6.2 1.9 7 5.5"/>',
+  theme: '<circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z"/>',
+  lang: '<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.3 3.5 5.2 3.5 8.5s-1.1 6.2-3.5 8.5c-2.4-2.3-3.5-5.2-3.5-8.5s1.1-6.2 3.5-8.5z"/>',
+  sound: '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+  ball: '<circle cx="12" cy="12" r="8.5"/><path d="M12 8l3.8 2.8-1.5 4.5H9.7l-1.5-4.5z"/>',
+  keys: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/>'
+};
+
+// Scrolls to a section and moves keyboard focus to its heading
+function goToSection(id) {
+  const section = document.getElementById(id);
+  const heading = section.querySelector('h2');
+  heading.setAttribute('tabindex', '-1');   // headings can't take focus without this
+  heading.focus({ preventScroll: true });
+  section.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
+}
+
+// label = a key in texts.js, kbd = the shortcut shown on the right (if there is one).
+// moves: true when the action moves focus itself, so the menu doesn't send it back.
+const COMMANDS = [
+  { label: 'cmd.projects', icon: 'go', moves: true, run: () => goToSection('match') },
+  { label: 'cmd.certificates', icon: 'go', moves: true, run: () => goToSection('road') },
+  { label: 'cmd.skills', icon: 'go', moves: true, run: () => goToSection('lineup') },
+  { label: 'cmd.services', icon: 'go', moves: true, run: () => goToSection('services') },
+  { label: 'cmd.about', icon: 'go', moves: true, run: () => goToSection('dressing') },
+  { label: 'cmd.contact', icon: 'go', moves: true, run: () => goToSection('fulltime') },
+  { label: 'cmd.visitSs', icon: 'visit', run: () => { window.location.href = 'https://seven-summits-lounge.vercel.app/'; } },
+  { label: 'cmd.visitSchool', icon: 'visit', run: () => { window.location.href = 'https://mitrushkuteli.com/'; } },
+  { label: 'cmd.visitTaverna', icon: 'visit', run: () => { window.location.href = 'https://taverna-menata-production.up.railway.app/'; } },
+  { label: 'cmd.copyEmail', icon: 'copy', kbd: 'E', run: () => copyEmail() },
+  { label: 'cmd.cv', icon: 'download', kbd: 'D', run: () => SHORTCUTS.d() },
+  { label: 'cmd.vcard', icon: 'contact', run: () => document.getElementById('save-contact').click() },
+  { label: 'cmd.github', icon: 'code', kbd: 'G', run: () => SHORTCUTS.g() },
+  { label: 'cmd.linkedin', icon: 'person', kbd: 'L', run: () => SHORTCUTS.l() },
+  { label: 'cmd.theme', icon: 'theme', kbd: 'T', run: () => SHORTCUTS.t() },
+  { label: 'cmd.lang', icon: 'lang', run: () => langToggle.click() },
+  { label: 'cmd.sound', icon: 'sound', kbd: 'S', run: () => toggleSound() },
+  { label: 'cmd.game', icon: 'ball', kbd: 'P', moves: true, run: () => SHORTCUTS.p() },
+  { label: 'cmd.keys', icon: 'keys', kbd: '?', run: () => dialog.showModal() }
+];
+
+// Lower case, without accents, so "c" finds "ç" and "e" finds "ë"
+function plain(text) {
+  return text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+// Fuzzy match: every letter you type must appear in the label, in the same order,
+// but not next to each other ("gtp" finds "Go to Projects"). Letters that follow
+// each other, and letters at the start of a word, score extra. -1 = no match.
+function fuzzyScore(query, label) {
+  const text = plain(label);
+  let score = 0;
+  let from = 0;
+  let last = -2;
+  for (const letter of plain(query).replace(/\s/g, '')) {
+    const at = text.indexOf(letter, from);
+    if (at < 0) return -1;
+    score += 1;
+    if (at === last + 1) score += 2;                       // straight after the last letter
+    if (at === 0 || text[at - 1] === ' ') score += 3;      // start of a word
+    last = at;
+    from = at + 1;
+  }
+  return score - text.length / 100;                         // shorter labels win a tie
+}
+
+// Fills the list for what's typed. Matches the label in both languages,
+// so "github" or "projekte" work whatever the page language is.
+function renderCommands() {
+  const query = cmdkInput.value.trim();
+  cmdkRows = COMMANDS
+    .map((cmd) => ({
+      cmd,
+      score: query ? Math.max(fuzzyScore(query, t(cmd.label)), fuzzyScore(query, TEXTS.en[cmd.label]), fuzzyScore(query, TEXTS.sq[cmd.label])) : 0
+    }))
+    .filter((row) => row.score >= 0)
+    .sort((a, b) => b.score - a.score)   // stable sort: with nothing typed, the list keeps its order
+    .map((row) => row.cmd);
+
+  cmdkList.replaceChildren(...cmdkRows.map((cmd, i) => {
+    const li = document.createElement('li');
+    li.id = 'cmdk-option-' + i;
+    li.className = 'cmdk__row';
+    li.setAttribute('role', 'option');
+    li.innerHTML = `<svg class="cmdk__icon" viewBox="0 0 24 24" aria-hidden="true">${CMD_ICONS[cmd.icon]}</svg>`;
+    const label = document.createElement('span');
+    label.className = 'cmdk__label';
+    label.textContent = t(cmd.label);
+    li.append(label);
+    if (cmd.kbd) {
+      const kbd = document.createElement('kbd');
+      kbd.textContent = cmd.kbd;
+      kbd.setAttribute('aria-hidden', 'true');   // the label says enough; the key is a hint for the eye
+      li.append(kbd);
+    }
+    li.addEventListener('pointermove', () => setActiveCommand(i));
+    li.addEventListener('click', () => runCommand(i));
+    return li;
+  }));
+  cmdkEmpty.hidden = cmdkRows.length > 0;
+  setActiveCommand(0);
+}
+
+function setActiveCommand(index) {
+  const rows = cmdkList.children;
+  if (!rows.length) {
+    cmdkInput.removeAttribute('aria-activedescendant');
+    return;
+  }
+  cmdkActive = (index + rows.length) % rows.length;   // wraps around at both ends
+  [...rows].forEach((row, i) => row.setAttribute('aria-selected', String(i === cmdkActive)));
+  cmdkInput.setAttribute('aria-activedescendant', rows[cmdkActive].id);
+  rows[cmdkActive].scrollIntoView({ block: 'nearest' });
+}
+
+function openCommandMenu() {
+  if (cmdk.open || lightbox.open) return;
+  if (dialog.open) dialog.close();
+  cmdkReturn = document.activeElement;
+  cmdkInput.value = '';
+  renderCommands();
+  cmdk.showModal();
+  cmdkInput.focus();
+  playSound('click');
+}
+
+function closeCommandMenu(giveFocusBack = true) {
+  cmdk.close();
+  if (giveFocusBack && cmdkReturn && cmdkReturn.isConnected) cmdkReturn.focus({ preventScroll: true });
+}
+
+function runCommand(index) {
+  const cmd = cmdkRows[index];
+  if (!cmd) return;
+  closeCommandMenu(!cmd.moves);
+  cmd.run();
+}
+
+document.getElementById('open-cmdk').addEventListener('click', openCommandMenu);
+cmdkEsc.addEventListener('click', () => closeCommandMenu());
+cmdkInput.addEventListener('input', renderCommands);
+cmdkInput.addEventListener('keydown', (event) => {
+  if (event.key === 'ArrowDown') { event.preventDefault(); setActiveCommand(cmdkActive + 1); }
+  else if (event.key === 'ArrowUp') { event.preventDefault(); setActiveCommand(cmdkActive - 1); }
+  else if (event.key === 'Home' && !cmdkInput.value) { event.preventDefault(); setActiveCommand(0); }
+  else if (event.key === 'End' && !cmdkInput.value) { event.preventDefault(); setActiveCommand(-1); }
+  else if (event.key === 'Enter') { event.preventDefault(); runCommand(cmdkActive); }
+});
+// Tab stays inside the menu: text box <-> Esc button
+cmdk.addEventListener('keydown', (event) => {
+  if (event.key !== 'Tab') return;
+  event.preventDefault();
+  (document.activeElement === cmdkInput ? cmdkEsc : cmdkInput).focus();
+});
+// Esc: close our way, so focus goes back where it was
+cmdk.addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeCommandMenu();
+});
+// A click on the dimmed page around the box closes it
+cmdk.addEventListener('click', (event) => {
+  if (event.target === cmdk) closeCommandMenu();
+});
+// Ctrl+K / Cmd+K works everywhere, even with single-key shortcuts switched off
+document.addEventListener('keydown', (event) => {
+  if (!(event.ctrlKey || event.metaKey) || event.altKey || event.shiftKey || event.key.toLowerCase() !== 'k') return;
+  event.preventDefault();   // the browser would otherwise jump to its own search bar
+  if (cmdk.open) closeCommandMenu();
+  else openCommandMenu();
+});
+
+
+/* ---------- 27. The time in Prishtina ----------
+   Kosovo has no time zone name of its own; "Europe/Belgrade" is the same time all year. */
+
+const localTime = document.getElementById('local-time');
+const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Belgrade', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+function updateLocalTime() {
+  const [before, after] = t('time.prishtina').split('{time}');
+  const time = document.createElement('time');
+  time.textContent = clock.format(new Date());
+  localTime.replaceChildren(before, time, after);
+}
+
+// Updates on the minute: waits until the next minute starts, then every 60 seconds
+function startLocalTime() {
+  updateLocalTime();
+  setTimeout(() => {
+    updateLocalTime();
+    setInterval(updateLocalTime, 60000);
+  }, 60000 - (Date.now() % 60000));
+}
+
+
+/* ---------- 28. GitHub card: my latest public projects ----------
+   Asks GitHub's public API only when the card scrolls into view, and keeps the answer
+   in sessionStorage for an hour (GitHub allows 60 requests per hour per visitor).
+   If anything goes wrong, the card just keeps its "See my code on GitHub" link. */
+
+const ghCard = document.getElementById('gh-card');
+const ghLast = ghCard.querySelector('.gh-card__last');
+const ghList = ghCard.querySelector('.gh-card__repos');
+const GH_URL = 'https://api.github.com/users/ErosDika12/repos?sort=pushed&per_page=6';
+const GH_CACHE = 'matchday-github';
+const GH_HOUR = 60 * 60 * 1000;
+// Repos the card never shows: this site itself, and the school site (its name and description
+// spell out the school's name, which stays off this page, like on the cropped screenshot)
+const GH_SKIP = ['erosdika12.github.io', 'mitrush-kuteli'];
+let ghRepos = null;   // the 3 projects, once loaded
+
+// "2 days ago" / "2 ditë më parë": picks the biggest unit that fits.
+// The phrases are in texts.js ("one|many"), because browsers don't all know Albanian ones.
+function timeAgo(date) {
+  const seconds = Math.max(0, (Date.now() - date.getTime()) / 1000);
+  const units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+  for (const [unit, size] of units) {
+    const count = Math.floor(seconds / size);
+    if (count >= 1) {
+      const [one, many] = t('ago.' + unit).split('|');
+      return (count === 1 ? one : many).replace('{n}', count);
+    }
+  }
+  return t('ago.now');
+}
+
+function renderGitHub() {
+  if (!ghRepos || !ghRepos.length) return;
+  const [before, after] = t('gh.last').split('{time}');
+  ghLast.textContent = before + timeAgo(new Date(ghRepos[0].pushed)) + after;
+  ghList.replaceChildren(...ghRepos.map((repo) => {
+    const li = document.createElement('li');
+    li.className = 'gh-card__repo';
+    const link = document.createElement('a');
+    link.href = repo.url;
+    link.className = 'gh-card__name';
+    link.textContent = repo.name;
+    li.append(link);
+    if (repo.language) {
+      const language = document.createElement('span');
+      language.className = 'gh-card__lang label';
+      language.textContent = repo.language;
+      li.append(' ', language);
+    }
+    if (repo.description) {
+      const description = document.createElement('p');
+      description.className = 'gh-card__desc';
+      description.textContent = repo.description;
+      li.append(description);
+    }
+    return li;
+  }));
+  ghLast.hidden = false;
+  ghList.hidden = false;
+}
+
+async function loadGitHub() {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(GH_CACHE) || 'null');
+    if (saved && Date.now() - saved.time < GH_HOUR) {
+      ghRepos = saved.repos;
+      return renderGitHub();
+    }
+  } catch { /* storage blocked or broken: just ask GitHub */ }
+
+  if (!navigator.onLine) return;   // offline: don't even ask, the link stays
+  try {
+    const response = await fetch(GH_URL, { headers: { Accept: 'application/vnd.github+json' } });
+    if (!response.ok) return;   // rate limit or GitHub is down: the link stays
+    const all = await response.json();
+    ghRepos = all
+      .filter((repo) => !repo.fork && !GH_SKIP.includes(repo.name.toLowerCase()))
+      .slice(0, 3)
+      .map((repo) => ({ name: repo.name, url: repo.html_url, description: repo.description, language: repo.language, pushed: repo.pushed_at }));
+    try { sessionStorage.setItem(GH_CACHE, JSON.stringify({ time: Date.now(), repos: ghRepos })); } catch { /* fine */ }
+    renderGitHub();
+  } catch { /* offline or blocked: the link stays, no error text */ }
+}
+
+function setUpGitHubCard() {
+  if (!('IntersectionObserver' in window)) return loadGitHub();
+  const observer = new IntersectionObserver((entries) => {
+    if (!entries.some((entry) => entry.isIntersecting)) return;
+    observer.disconnect();
+    loadGitHub();
+  }, { rootMargin: '200px 0px' });
+  observer.observe(ghCard);
+}
+
+
+/* ---------- 29. Hire bar (phones only) ----------
+   Slides up after the hero. Hides while you scroll down fast, comes back when you
+   slow down or scroll up, and stays away in Contact and the penalty game (it would cover them). */
+
+const hireBar = document.querySelector('.hirebar');
+const narrowScreen = window.matchMedia('(max-width: 820px)');
+const hireBlockers = new Set();   // Contact or the game on screen right now
+let hireLastY = window.scrollY;
+let hireFastDown = false;
+
+function updateHireBar() {
+  const y = window.scrollY;
+  const delta = y - hireLastY;
+  hireLastY = y;
+  if (delta > 40) hireFastDown = true;        // a fast flick down (40px in one frame) hides it
+  else if (delta < 15) hireFastDown = false;  // slow reading or any scroll up brings it back
+
+  const show = narrowScreen.matches && y > hero.offsetHeight && !hireFastDown && hireBlockers.size === 0;
+  if (show === hireBar.classList.contains('is-visible')) return;
+  hireBar.classList.toggle('is-visible', show);
+  hireBar.inert = !show;                      // hidden = can't be clicked or tabbed to
+  root.classList.toggle('has-hirebar', show); // lifts the back-to-top button and the toast
+}
+
+function setUpHireBar() {
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach((entry) => {
+      if (entry.isIntersecting) hireBlockers.add(entry.target.id);
+      else hireBlockers.delete(entry.target.id);
+    });
+    updateHireBar();
+  }, { rootMargin: '0px 0px 160px 0px' });   // starts hiding 160px early, so it's gone before they show
+  ['fulltime', 'extra'].forEach((id) => observer.observe(document.getElementById(id)));
+  narrowScreen.addEventListener('change', updateHireBar);
+}
+
+
+/* ---------- 30. Works offline (service worker) ----------
+   sw.js keeps a copy of the site's files. Registered after the page has loaded, so it
+   never competes with the first visit. No install pop-up: the browser offers its own. */
+
+// Printing: text effects still running (flap titles, scrambles) jump to their real text,
+// because applyLanguage() moves langVersion on, which tells every effect to stop.
+window.addEventListener('beforeprint', applyLanguage);
+
+function setUpOffline() {
+  if (!('serviceWorker' in navigator)) return;
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => { /* not available (file:// or private mode) */ });
+  });
+}
+
+
 /* ---------- Start up ---------- */
 applyLanguage();
 setShortcuts(shortcutsOn);
@@ -2140,6 +2524,10 @@ if (finePointer && !reduceMotion) {
   whenIdle(() => { dotGrid = setUpDotGrid(); });
 }
 setInterval(updateMatchTime, 1000);
+startLocalTime();
+setUpGitHubCard();
+setUpHireBar();
+setUpOffline();
 requestAnimationFrame(onScroll);   // next frame: the browser lays out the page first, so this read is free
 
 

@@ -1,11 +1,10 @@
 /* =========================================================
-   Eros Dika · the calm pages (project case studies, privacy, terms)
+   Eros Dika · the calm pages (privacy, terms)
    A small version of main.js with no games: only
    1. Language (EN / SQ)
    2. Theme: day / night
    3. Nav shadow when scrolling
-   4. Screenshot pop-up
-   5. Fade-in when a part scrolls into view
+   4. Fade-in when a part scrolls into view
    The words live in texts.js, like on the main page.
    ========================================================= */
 
@@ -43,12 +42,6 @@ function applyLanguage() {
       li.textContent = text;
       return li;
     }));
-  });
-  // Screenshot buttons say what they open: "Enlarge: Homepage on a computer"
-  document.querySelectorAll('.shot').forEach((button) => {
-    const caption = t(button.dataset.caption);
-    button.setAttribute('aria-label', t('case.enlarge') + ': ' + caption);
-    button.querySelector('img').alt = caption;
   });
   document.querySelectorAll('.lang__opt').forEach((opt) => {
     opt.classList.toggle('is-active', opt.dataset.lang === lang);
@@ -91,59 +84,7 @@ const onScroll = () => nav.classList.toggle('is-scrolled', window.scrollY > 10);
 window.addEventListener('scroll', onScroll, { passive: true });
 
 
-/* ---------- 4. Screenshot pop-up ---------- */
-// The same <dialog> as on the main page, without the flying animation.
-// Only the project pages have one (privacy and terms don't).
-
-const lightbox = document.getElementById('lightbox');
-const lbImg = lightbox?.querySelector('.lightbox__img');
-const lbName = lightbox?.querySelector('.lightbox__name');
-const lbLink = lightbox?.querySelector('.lightbox__link');
-const lbClose = lightbox?.querySelector('.lightbox__close');
-let opener = null;   // the screenshot button, so focus goes back to it
-
-function openLightbox(button) {
-  opener = button;
-  const img = button.querySelector('img');
-  lbImg.src = img.src;
-  lbImg.alt = img.alt;
-  lbImg.width = img.naturalWidth || img.width;      // phone shots are tall, desktop shots wide
-  lbImg.height = img.naturalHeight || img.height;
-  lightbox.classList.toggle('is-tall', img.naturalHeight > img.naturalWidth);
-  lbName.textContent = img.alt;
-  lbLink.href = document.querySelector('.case__visit').href;
-  root.classList.add('is-locked');                  // the page behind can't scroll
-  lightbox.showModal();
-  lbClose.focus();
-}
-
-function closeLightbox() {
-  lightbox.close();
-  root.classList.remove('is-locked');
-  opener.focus({ preventScroll: true });
-}
-
-if (lightbox) {
-  document.querySelectorAll('.shot').forEach((button) => {
-    button.addEventListener('click', () => openLightbox(button));
-  });
-  lbClose.addEventListener('click', closeLightbox);
-  lightbox.querySelector('.lightbox__backdrop').addEventListener('click', closeLightbox);
-  // Esc: close our way, so the page unlocks and focus goes back
-  lightbox.addEventListener('cancel', (event) => {
-    event.preventDefault();
-    closeLightbox();
-  });
-  // Tab stays inside the pop-up: link <-> close button
-  lightbox.addEventListener('keydown', (event) => {
-    if (event.key !== 'Tab') return;
-    event.preventDefault();
-    (document.activeElement === lbClose ? lbLink : lbClose).focus();
-  });
-}
-
-
-/* ---------- 5. Fade-in when a part scrolls into view ---------- */
+/* ---------- 4. Fade-in when a part scrolls into view ---------- */
 // The same movement as the main page's reveals (fade up 60px, 0.6s, ease out), once each.
 // Parts already on screen at the start are left alone, so nothing blinks.
 

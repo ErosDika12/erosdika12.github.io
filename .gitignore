@@ -16,4 +16,5 @@
 !/page.js
 !/privacy.html
 !/terms.html
-!/projects/
+!/manifest.webmanifest
+!/sw.js
