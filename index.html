@@ -362,6 +362,28 @@
             </div>
           </li>
 
+          <!-- KOS ICT "Kosova 2036" competition: Human Network. No screenshot on purpose (Eros's choice).
+               The Visit link starts hidden; main.js shows it when HUMAN_NETWORK_LIVE is true.
+               TODO: the result goes in texts.js (ev.kos.date). The Date row stays hidden while it's empty. -->
+          <li id="ev-kos" class="event">
+            <p class="event__minute"><span class="dot" aria-hidden="true"></span></p>
+            <div class="event__body">
+              <div class="event__text">
+                <h3 class="event__title" data-i18n="ev.kos.title">Made for KOS ICT “Kosova 2036”</h3>
+                <p class="event__where" data-i18n="ev.kos.where">Human Network, a competition project</p>
+                <dl class="event__facts">
+                  <div><dt class="label" data-i18n="ev.k.role">Role</dt><dd data-i18n="ev.solo">Solo project: design and code</dd></div>
+                  <div><dt class="label" data-i18n="ev.k.built">Built</dt><dd data-i18n="ev.kos.built">A prototype neighbourhood platform for Prishtina in 2036: activities on a real map, plans with friends, messages, and communities working together. The people and events are demo data.</dd></div>
+                  <div><dt class="label" data-i18n="ev.k.tech">Tech</dt><dd>Next.js · TypeScript · PostgreSQL</dd></div>
+                  <div><dt class="label" data-i18n="ev.k.date">Date</dt><dd data-i18n="ev.kos.date"></dd></div>
+                </dl>
+                <p id="hn-visit" class="event__links" hidden>
+                  <a class="roll event__link" href="https://human-network-omega.vercel.app/" data-i18n="ev.visit" data-i18n-aria="ev.kos.aria" aria-label="Visit the Human Network demo" data-text="Visit site →">Visit site →</a>
+                </p>
+              </div>
+            </div>
+          </li>
+
           <!-- Taverna Menata -->
           <li class="event">
             <p class="event__minute"><span class="dot" aria-hidden="true"></span></p>

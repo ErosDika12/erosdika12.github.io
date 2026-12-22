@@ -45,6 +45,11 @@ const KICKOFF = new Date(2024, 9, 1, 0, 0, 0);
 
 const EMAIL = 'erosdika007@gmail.com';
 
+// The Human Network demo (KOS ICT) is offline while its database is down.
+// false = its "Visit site" link and its Ctrl K command stay hidden; the card still shows.
+// To turn it on: set true here, and remove hidden from #hn-demo in cv.html (see docs/decisions.md).
+const HUMAN_NETWORK_LIVE = false;
+
 
 /* ---------- 2. Language (EN / SQ) ---------- */
 // All the words are in texts.js. Elements say which text they want:
@@ -2184,6 +2189,7 @@ function goToSection(id) {
 }
 
 // label = a key in texts.js, kbd = the shortcut shown on the right (if there is one).
+// words = extra search words that aren't in the label ("tema" is Albanian for theme).
 // moves: true when the action moves focus itself, so the menu doesn't send it back.
 const COMMANDS = [
   { label: 'cmd.projects', icon: 'go', moves: true, run: () => goToSection('match') },
@@ -2194,13 +2200,15 @@ const COMMANDS = [
   { label: 'cmd.contact', icon: 'go', moves: true, run: () => goToSection('fulltime') },
   { label: 'cmd.visitSs', icon: 'visit', run: () => { window.location.href = 'https://seven-summits-lounge.vercel.app/'; } },
   { label: 'cmd.visitSchool', icon: 'visit', run: () => { window.location.href = 'https://mitrushkuteli.com/'; } },
+  // Only in the list while the demo is live (HUMAN_NETWORK_LIVE, section 1)
+  ...(HUMAN_NETWORK_LIVE ? [{ label: 'cmd.visitKos', icon: 'visit', run: () => { window.location.href = 'https://human-network-omega.vercel.app/'; } }] : []),
   { label: 'cmd.visitTaverna', icon: 'visit', run: () => { window.location.href = 'https://taverna-menata-production.up.railway.app/'; } },
   { label: 'cmd.copyEmail', icon: 'copy', kbd: 'E', run: () => copyEmail() },
   { label: 'cmd.cv', icon: 'download', kbd: 'D', run: () => SHORTCUTS.d() },
   { label: 'cmd.vcard', icon: 'contact', run: () => document.getElementById('save-contact').click() },
   { label: 'cmd.github', icon: 'code', kbd: 'G', run: () => SHORTCUTS.g() },
   { label: 'cmd.linkedin', icon: 'person', kbd: 'L', run: () => SHORTCUTS.l() },
-  { label: 'cmd.theme', icon: 'theme', kbd: 'T', run: () => SHORTCUTS.t() },
+  { label: 'cmd.theme', icon: 'theme', kbd: 'T', words: 'tema', run: () => SHORTCUTS.t() },
   { label: 'cmd.lang', icon: 'lang', run: () => langToggle.click() },
   { label: 'cmd.sound', icon: 'sound', kbd: 'S', run: () => toggleSound() },
   { label: 'cmd.game', icon: 'ball', kbd: 'P', moves: true, run: () => SHORTCUTS.p() },
@@ -2220,6 +2228,11 @@ function fuzzyScore(query, label) {
   let score = 0;
   let from = 0;
   let last = -2;
+  // The letter search below takes the first match it finds, so "kos" picks the k in
+  // "networK" and misses "KOS" further on. Typed text found word for word wins outright.
+  if (text.includes(plain(query))) score += 10;
+  // A word in the label that starts with what you typed ("the" in "Switch theme") scores extra too.
+  if (text.split(/[\s(/]+/).some((word) => word.startsWith(plain(query)))) score += 6;
   for (const letter of plain(query).replace(/\s/g, '')) {
     const at = text.indexOf(letter, from);
     if (at < 0) return -1;
@@ -2239,7 +2252,8 @@ function renderCommands() {
   cmdkRows = COMMANDS
     .map((cmd) => ({
       cmd,
-      score: query ? Math.max(fuzzyScore(query, t(cmd.label)), fuzzyScore(query, TEXTS.en[cmd.label]), fuzzyScore(query, TEXTS.sq[cmd.label])) : 0
+      score: query ? Math.max(fuzzyScore(query, t(cmd.label)), fuzzyScore(query, TEXTS.en[cmd.label]), fuzzyScore(query, TEXTS.sq[cmd.label]),
+                              cmd.words ? fuzzyScore(query, cmd.words) : -1) : 0
     }))
     .filter((row) => row.score >= 0)
     .sort((a, b) => b.score - a.score)   // stable sort: with nothing typed, the list keeps its order
@@ -2509,6 +2523,7 @@ function setUpOffline() {
 
 
 /* ---------- Start up ---------- */
+if (HUMAN_NETWORK_LIVE) document.getElementById('hn-visit').hidden = false;
 applyLanguage();
 setShortcuts(shortcutsOn);
 setSound(soundOn);
