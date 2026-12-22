@@ -159,10 +159,6 @@
           <h1 class="hero__name">Eros Dika</h1>
           <p class="hero__role" data-i18n="hero.role">I build modern websites for businesses in Kosovo.</p>
 
-          <!-- This sentence appears word by word (only here, nowhere else) -->
-          <p class="hero__intro">
-            I'm 14 and I build <span class="hl">websites</span> for real people and businesses in Kosovo. I started in <span class="hl">October 2024</span> with HTML and CSS, then <span class="hl">Python</span>, and now I'm getting into <span class="hl">AI engineering</span>.
-          </p>
 
           <!-- Main call to action. The corner marks (viewfinder) appear on hover. -->
           <a class="cta" href="mailto:erosdika007@gmail.com">
@@ -173,6 +169,26 @@
             </span>
             <span class="cta__corners" aria-hidden="true"></span>
           </a>
+        </div>
+
+        <!-- Quick facts: the proof, readable in five seconds.
+             In the code they come before the pitch, so on phones they show first;
+             on computers CSS puts them in a row under the text and the pitch. -->
+        <div class="facts">
+          <ul class="facts__list" data-i18n-aria="facts.aria" aria-label="Quick facts">
+            <li data-i18n="facts.1">3 client websites</li>
+            <li data-i18n="facts.2">Gold medal, International STEM Olympiad 2025</li>
+            <li data-i18n="facts.3">3 certificates in Python and AI</li>
+            <li data-i18n="facts.4">Albanian and English</li>
+          </ul>
+          <div class="facts__actions">
+            <a class="btn-fill" href="#match">
+              <span class="btn-fill__label" data-i18n="facts.projects">See my projects</span>
+              <span class="btn-fill__arrows" aria-hidden="true"><span>→→→</span></span>
+            </a>
+            <!-- "download" saves the file with this name instead of opening it -->
+            <a class="btn-fill" href="assets/Eros-Dika-CV.pdf" download="Eros-Dika-CV.pdf" data-i18n="cv.download">Download CV</a>
+          </div>
         </div>
 
         <div class="hero__pitch">
@@ -268,23 +284,6 @@
         </div>
       </div>
 
-      <!-- Quick facts: the proof, readable in five seconds -->
-      <div class="facts container">
-        <ul class="facts__list" data-i18n-aria="facts.aria" aria-label="Quick facts">
-          <li data-i18n="facts.1">3 client websites</li>
-          <li data-i18n="facts.2">Gold medal, International STEM Olympiad 2025</li>
-          <li data-i18n="facts.3">3 certificates in Python and AI</li>
-          <li data-i18n="facts.4">Albanian and English</li>
-        </ul>
-        <div class="facts__actions">
-          <a class="btn-fill" href="#match">
-            <span class="btn-fill__label" data-i18n="facts.projects">See my projects</span>
-            <span class="btn-fill__arrows" aria-hidden="true"><span>→→→</span></span>
-          </a>
-          <!-- "download" saves the file with this name instead of opening it -->
-          <a class="btn-fill" href="assets/Eros-Dika-CV.pdf" download="Eros-Dika-CV.pdf" data-i18n="cv.download">Download CV</a>
-        </div>
-      </div>
     </section>
 
     <!-- ============ INTERVIEW ============
@@ -348,9 +347,12 @@
                   <div><dt class="label" data-i18n="ev.k.role">Role</dt><dd data-i18n="ev.solo">Solo project: design and code</dd></div>
                   <div><dt class="label" data-i18n="ev.k.built">Built</dt><dd data-i18n="ev.ss.built">The restaurant's full website, from design to launch.</dd></div>
                   <div><dt class="label" data-i18n="ev.k.tech">Tech</dt><dd>HTML · CSS · JavaScript</dd></div>
-                  <div><dt class="label" data-i18n="ev.k.date">Date</dt><dd data-i18n="ev.ss.date">In progress</dd></div>
+                  <div><dt class="label" data-i18n="ev.k.date">Date</dt><dd data-i18n="ev.ss.date">Live, still adding features</dd></div>
                 </dl>
-                <a class="roll event__link" href="https://seven-summits-lounge.vercel.app/" data-i18n="ev.visit" data-i18n-aria="ev.ss.aria" aria-label="Visit the Seven Summits website" data-text="Visit site →">Visit site →</a>
+                <p class="event__links">
+                  <a class="roll event__link" href="https://seven-summits-lounge.vercel.app/" data-i18n="ev.visit" data-i18n-aria="ev.ss.aria" aria-label="Visit the Seven Summits website" data-text="Visit site →">Visit site →</a>
+                  <a class="roll event__link" href="projects/seven-summits.html" data-i18n="ev.case" data-i18n-aria="ev.ss.caseAria" aria-label="Read the Seven Summits case study" data-text="Read the case study →">Read the case study →</a>
+                </p>
               </div>
             </div>
           </li>
@@ -366,13 +368,17 @@
               </button>
               <div class="event__text">
                 <h3 class="event__title" data-i18n="ev.school.title">Made for a school in Kosovo</h3>
+                <p class="event__where" data-i18n="ev.school.where">School website, Kosovo</p>
                 <dl class="event__facts">
                   <div><dt class="label" data-i18n="ev.k.role">Role</dt><dd data-i18n="ev.solo">Solo project: design and code</dd></div>
                   <div><dt class="label" data-i18n="ev.k.built">Built</dt><dd data-i18n="ev.school.built">The school's full website, published and live.</dd></div>
                   <div><dt class="label" data-i18n="ev.k.tech">Tech</dt><dd>Astro · HTML · CSS · JavaScript</dd></div>
                   <div><dt class="label" data-i18n="ev.k.date">Date</dt><dd data-i18n="ev.school.date">Published 28 November 2026</dd></div>
                 </dl>
-                <a class="roll event__link" href="https://mitrushkuteli.com/" data-i18n="ev.visit" data-i18n-aria="ev.school.aria" aria-label="Visit the school website" data-text="Visit site →">Visit site →</a>
+                <p class="event__links">
+                  <a class="roll event__link" href="https://mitrushkuteli.com/" data-i18n="ev.visit" data-i18n-aria="ev.school.aria" aria-label="Visit the school website" data-text="Visit site →">Visit site →</a>
+                  <a class="roll event__link" href="projects/school.html" data-i18n="ev.case" data-i18n-aria="ev.school.caseAria" aria-label="Read the school website case study" data-text="Read the case study →">Read the case study →</a>
+                </p>
               </div>
             </div>
           </li>
@@ -395,7 +401,10 @@
                   <div><dt class="label" data-i18n="ev.k.tech">Tech</dt><dd>HTML · CSS · JavaScript</dd></div>
                   <div><dt class="label" data-i18n="ev.k.date">Date</dt><dd data-i18n="ev.taverna.date">New version: January 2027</dd></div>
                 </dl>
-                <a class="roll event__link" href="https://taverna-menata-production.up.railway.app/" data-i18n="ev.visit" data-i18n-aria="ev.taverna.aria" aria-label="Visit the Taverna Menata website" data-text="Visit site →">Visit site →</a>
+                <p class="event__links">
+                  <a class="roll event__link" href="https://taverna-menata-production.up.railway.app/" data-i18n="ev.visit" data-i18n-aria="ev.taverna.aria" aria-label="Visit the Taverna Menata website" data-text="Visit site →">Visit site →</a>
+                  <a class="roll event__link" href="projects/taverna-menata.html" data-i18n="ev.case" data-i18n-aria="ev.taverna.caseAria" aria-label="Read the Taverna Menata case study" data-text="Read the case study →">Read the case study →</a>
+                </p>
               </div>
             </div>
           </li>
@@ -412,6 +421,13 @@
           </li>
         </ol>
       </div>
+
+      <!-- Client quote. Hidden until there is a real quote: see the TODO in texts.js. -->
+      <figure class="quote" data-i18n-aria="quote.aria" aria-label="What a client says" hidden>
+        <svg class="quote__marks" viewBox="0 0 64 48" aria-hidden="true"><path d="M0 48V28C0 12 8 3 24 0l3 7C17 10 13 16 13 24h11v24zm37 0V28c0-16 8-25 24-28l3 7c-10 3-14 9-14 17h11v24z"/></svg>
+        <blockquote class="quote__text"><p data-i18n="quote.text"></p></blockquote>
+        <figcaption class="quote__by"><span class="quote__name" data-i18n="quote.name"></span> <span class="quote__business label" data-i18n="quote.business"></span></figcaption>
+      </figure>
     </section>
 
     <!-- ============ CERTIFICATES AND AWARDS ============
@@ -732,6 +748,35 @@
       <div class="ledstrip__track"><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span><span data-i18n="strip.skills">HTML · CSS · PYTHON · AI ENGINEERING · GSAP · CLAUDE CODE ·</span></div>
     </div>
 
+    <!-- ============ WHAT I CAN BUILD FOR YOU ============
+         One card per kind of job. A card links to a project only where one really proves it. -->
+    <section id="services" class="section container" aria-labelledby="services-title">
+      <div class="section__head">
+        <div class="section__mark">
+          <span class="section__num" aria-hidden="true"></span>
+          <p class="label scramble" data-i18n="services.label">TACTICS</p>
+        </div>
+        <h2 id="services-title" class="section__title"><span class="mask" data-i18n="services.title">What I can build for you</span></h2>
+      </div>
+      <ul class="services">
+          <li class="service">
+            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 8h18M8 21h8M12 17v4"/></svg>
+            <h3 class="service__title" data-i18n="services.new.title"></h3>
+            <p class="service__text" data-i18n="services.new.text"></p>
+            <a class="roll event__link" href="projects/seven-summits.html" data-i18n="services.new.proof" data-text="See Seven Summits Lounge">See Seven Summits Lounge</a>
+          </li>
+          <li class="service">
+            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M4 13a8 8 0 0 0 14.5 4.5L21 15M3 4v5h5M21 20v-5h-5"/></svg>
+            <h3 class="service__title" data-i18n="services.redo.title"></h3>
+            <p class="service__text" data-i18n="services.redo.text"></p>
+          </li>
+      </ul>
+      <a class="btn-fill services__talk" href="mailto:erosdika007@gmail.com">
+        <span class="btn-fill__label" data-i18n="services.talk">Let's talk</span>
+        <span class="btn-fill__arrows" aria-hidden="true"><span>→→→</span></span>
+      </a>
+    </section>
+
     <!-- ============ DRESSING ROOM ============
          My locker: the doors open when you scroll here. Each thing inside is a button. -->
     <section id="dressing" class="section container" aria-labelledby="dressing-title">
@@ -956,6 +1001,7 @@ _|________________________|_
       </div>
     </div>
     <p class="footer__copy container">© 2026 Eros Dika</p>
+    <p class="footer__legal container"><a href="privacy.html" data-i18n="footer.privacy">Privacy</a> <span aria-hidden="true">·</span> <a href="terms.html" data-i18n="footer.terms">Terms</a></p>
     <!-- Final whistle: shows FULL TIME when you reach the bottom -->
     <p class="led led--chip" aria-hidden="true"><span class="led__digits"><span class="dots footer__led">--:--</span></span></p>
     <!-- Big outline wordmark, decoration only -->

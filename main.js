@@ -55,42 +55,6 @@ function t(key) {
   return TEXTS[lang][key] ?? TEXTS.en[key] ?? '';
 }
 
-// The hero intro is drawn from texts.js word by word (so the words can fade in).
-// *Stars* in the text mark the key words that get the lime colour.
-const intro = document.querySelector('.hero__intro');
-
-function renderIntro() {
-  const segments = t('hero.intro').split('*').map((text, n) => ({ text, lime: n % 2 === 1 }));
-  intro.textContent = '';
-  let word = null;   // the word we're adding to
-  let count = 0;     // word number, for the stagger delay
-  segments.forEach(({ text, lime }) => {
-    text.split(/(\s+)/).forEach((piece) => {
-      if (piece === '') return;
-      if (/^\s+$/.test(piece)) {   // a space ends the word
-        word = null;
-        intro.append(' ');
-        return;
-      }
-      if (!word) {
-        word = document.createElement('span');
-        word.className = 'word';
-        word.style.setProperty('--i', count++);
-        intro.append(word);
-      }
-      if (lime) {
-        const mark = document.createElement('span');
-        mark.className = 'hl';
-        mark.textContent = piece;
-        word.append(mark);
-      } else {
-        word.append(piece);   // e.g. the full stop after a lime word, in the normal colour
-      }
-    });
-  });
-  intro.style.visibility = 'visible';
-}
-
 function applyLanguage() {
   langVersion += 1;
   document.documentElement.lang = lang;   // screen readers pronounce the right language
@@ -125,7 +89,6 @@ function applyLanguage() {
   });
 
   // Things that are drawn by code also need refreshing
-  renderIntro();
   updateMatchTime();
   showResult(resultKey);
   splitWordmark();
@@ -2163,11 +2126,6 @@ document.addEventListener('pointerdown', (event) => {
 
 
 /* ---------- Start up ---------- */
-// The intro words fade in on the first load only (not again when switching language)
-if (!reduceMotion) {
-  intro.classList.add('is-animating');
-  setTimeout(() => intro.classList.remove('is-animating'), 3000);
-}
 applyLanguage();
 setShortcuts(shortcutsOn);
 setSound(soundOn);
@@ -2236,12 +2194,9 @@ function setUpScramble() {
   document.querySelectorAll('.scramble').forEach((el) => observer.observe(el));
 }
 
-// b) The hero intro appears word by word: see renderIntro() in section 2.
-//    It's a CSS animation (.is-animating .word), so it doesn't wait for GSAP.
+// b) The pitch lines draw in with the hero intro: section 23 (CSS + plain code).
 
-// c) The pitch lines draw in with the hero intro: section 23 (CSS + plain code).
-
-// d) Everything that happens while scrolling. Each runs ONCE (except the
+// c) Everything that happens while scrolling. Each runs ONCE (except the
 //    rail ball and parallax, which simply follow the scroll). Nothing is pinned.
 function setUpScrollEffects() {
   gsap.registerPlugin(ScrollTrigger);

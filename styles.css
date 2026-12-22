@@ -31,7 +31,7 @@
    --hl is the highlight colour. With a glow (--hl-glow, night only) in 5 places:
      1. .live (NOW)   2. .cta__dot   3. .game__result.is-goal
      4. timer digits   5. penalty score digits (4 and 5 both use .led__digits)
-   As plain text colour (no glow): the hero key words (.hl), the active EN/SQ,
+   As plain text colour (no glow): the active EN/SQ,
    the active lineup player and the
    cursor's word. --red is only for SAVED. */
 :root,
@@ -297,8 +297,7 @@ main > section:not([hidden]):not(#top) { counter-increment: section; }
 }
 .section__title .mask { display: inline-block; max-width: 100%; overflow-wrap: anywhere; }
 
-/* Lead text: hero intro and section subtitles */
-.hero__intro,
+/* Lead text: section subtitles */
 .section__sub,
 .fulltime__text,
 .lineup__note {
@@ -581,7 +580,11 @@ html[data-theme="night"] .theme-btn__tower { opacity: 1; filter: blur(0); }
 .hero__bg .mesh { z-index: auto; }
 
 /* Quick facts under the hero: 4 in a row, 2x2 on phones */
-.facts { padding-bottom: var(--s-7); }
+.facts {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  padding-top: var(--s-6);
+}
 .facts__list {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -701,21 +704,6 @@ html[data-theme="day"] .mesh { display: none; }
   color: var(--muted);
 }
 
-.hero__intro { margin-top: var(--s-5); }
-/* Key words in the highlight colour (text colour only, no glow) */
-.hl { color: var(--hl); }
-/* Word-by-word reveal: each word fades up, 25ms after the one before (--i = word number).
-   Only on the first load (main.js removes .is-animating afterwards). */
-.hero__intro .word { display: inline-block; }
-.hero__intro.is-animating .word {
-  animation: word-in .4s var(--ease) both;
-  animation-delay: calc(var(--i) * 25ms + 100ms);
-}
-@keyframes word-in {
-  from { opacity: 0; transform: translateY(8px); }
-}
-/* Hidden until main.js splits it into words and reveals them */
-.motion .hero__intro { visibility: hidden; }
 
 /* ---------- 10. Interaction style B: VIEWFINDER (main CTA) ----------
    Four corner marks, like the corners of a pitch, close in on hover.
@@ -1077,6 +1065,36 @@ html[data-theme="day"] .mesh { display: none; }
 .event__facts dd { line-height: 1.45; }
 html[lang="sq"] .event__facts div { grid-template-columns: 8rem minmax(0, 1fr); }
 
+.event__links { display: flex; flex-wrap: wrap; gap: 0 var(--s-5); max-width: none; }
+
+/* ---------- What I can build for you ---------- */
+.services {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--gap);
+  list-style: none;
+}
+.service { padding: var(--s-5); display: flex; flex-direction: column; align-items: flex-start; }
+.service__icon {
+  width: 32px;
+  height: 32px;
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.service__title { margin-top: var(--s-4); font-size: 1.375rem; font-weight: 650; letter-spacing: -.015em; }
+.service__text { margin-top: var(--s-2); color: var(--muted); }
+.services__talk { margin-top: var(--s-6); }
+
+/* ---------- Client quote (hidden until there is a real one) ---------- */
+.quote { margin-top: var(--s-7); max-width: 46rem; }
+.quote__marks { width: 56px; height: 42px; fill: var(--accent); }
+.quote__text p { margin-top: var(--s-4); font-size: clamp(1.25rem, 1rem + .8vw, 1.75rem); line-height: 1.4; }
+.quote__by { margin-top: var(--s-4); display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: baseline; }
+.quote__name { font-weight: 650; }
+
 .event__link {
   --roll-color: var(--text);
   display: inline-block;
@@ -1431,6 +1449,7 @@ html[lang="sq"] .event__facts div { grid-template-columns: 8rem minmax(0, 1fr); 
 
 /* ---------- 15. Cards (one look for every card on the site) ---------- */
 .event__body,
+.service,
 .game,
 .lineup__side {
   position: relative;
@@ -2243,6 +2262,10 @@ html[lang="sq"] .event__facts div { grid-template-columns: 8rem minmax(0, 1fr); 
   border-top: 1px solid var(--line-soft);
   overflow: hidden;
 }
+.footer__legal { font-size: .9375rem; color: var(--muted); }
+.footer__legal a { color: inherit; text-underline-offset: 3px; }
+.footer__legal a:hover { color: var(--text); }
+
 .footer__row {
   display: flex;
   flex-wrap: wrap;
@@ -2523,7 +2546,9 @@ button:active,
   .hero__pitch { grid-column: 1 / -1; grid-row: auto; }
   .hero__name { white-space: normal; }
   .pitch-foot { justify-content: flex-start; }
+  .facts { grid-row: auto; padding-top: 0; }   /* phones: right after the text, before the pitch */
   .facts__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .services { grid-template-columns: minmax(0, 1fr); }
 
   .section__title,
   .section__sub { grid-column: 1 / -1; }
@@ -2644,4 +2669,83 @@ button:active,
 .led--chip .led__digits.is-goal { animation: led-flash .3s steps(2) 4; }
 @media (prefers-reduced-motion: reduce) {
   .led--chip .led__digits.is-goal { animation: none; }
+}
+
+/* ---------- 26. Calm pages: project case studies, privacy, terms ----------
+   Same colours, fonts, nav and footer as the main page, no games. */
+.page main { padding-top: 64px; }   /* room for the fixed nav */
+.page .section { padding-block: var(--s-8); }   /* calmer spacing than the main page */
+.page__title {
+  margin-top: var(--s-4);
+  font-size: clamp(2.25rem, 1.4rem + 3.6vw, 4.5rem);
+  font-weight: 700;
+  letter-spacing: -.035em;
+  line-height: 1;
+}
+.case { padding-bottom: 0; }
+.case__where { margin-top: var(--s-4); font-size: 1.125rem; }
+.case__facts { max-width: 46rem; }
+.case__visit { margin-top: var(--s-6); }
+.case__h2 { font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2.25rem); font-weight: 700; letter-spacing: -.02em; }
+.case__text { margin-top: var(--s-3); color: var(--muted); font-size: 1.125rem; }
+
+/* Screenshots: two side by side, phone shots narrower */
+.case__shots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-6) var(--gap);
+  margin-top: var(--s-6);
+  align-items: start;
+}
+.case__shot { margin: 0; }
+.case__shot--phone { max-width: 260px; }
+.case__shot figcaption { margin-top: var(--s-3); }
+.shot {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 1px solid var(--line-soft);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  background: var(--surface-2);
+  cursor: zoom-in;
+  transition: translate .3s var(--ease), filter .3s var(--ease);
+}
+.shot img { display: block; width: 100%; height: auto; }
+.shot:focus-visible { outline: 2px solid var(--hl); outline-offset: 3px; }
+@media (hover: hover) and (pointer: fine) {
+  .shot:hover { translate: 0 -4px; filter: var(--lift-shadow); }
+}
+/* Phone shots in the pop-up: as tall as the screen allows */
+.lightbox.is-tall .lightbox__figure { width: min(92vw, 420px, calc((100vh - 140px) * .46)); }
+
+/* Next project / back to the list */
+.case__more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--s-4) var(--s-6);
+  padding-block: var(--s-6) var(--s-8);
+  border-top: 1px solid var(--line-soft);
+}
+/* Label on row 1, project name and arrow side by side on row 2 */
+.case__next { display: grid; grid-template-columns: auto auto; justify-content: start; align-items: baseline; gap: var(--s-2) var(--s-3); color: var(--text); text-decoration: none; }
+.case__next .label { grid-column: 1 / -1; }
+.case__next-name { font-size: clamp(1.25rem, 1rem + .8vw, 1.75rem); font-weight: 650; letter-spacing: -.015em; }
+.case__next:hover .case__next-name { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Privacy and terms: one readable column */
+.legal { max-width: 46rem; }
+.legal__updated { margin-top: var(--s-5); }
+.legal__lead { margin-top: var(--s-6); font-size: 1.25rem; font-weight: 500; }
+.legal__part { margin-top: var(--s-7); }
+.legal__part p { margin-top: var(--s-3); }
+.legal__list { margin-top: var(--s-3); padding-left: 1.25em; display: grid; gap: var(--s-2); }
+.legal__list--terms { margin-top: var(--s-6); gap: var(--s-4); font-size: 1.0625rem; }
+.legal a { color: var(--text); text-underline-offset: 3px; }
+
+@media (max-width: 820px) {
+  .case__shots { grid-template-columns: minmax(0, 1fr); }
+  .case__shot--phone { max-width: 220px; }
 }
