@@ -95,7 +95,9 @@ function applyLanguage() {
   langVersion += 1;
   document.documentElement.lang = lang;   // screen readers pronounce the right language
   document.title = t('meta.title');
-  document.querySelector('meta[name="description"]').setAttribute('content', t('meta.description'));
+  document.querySelectorAll('meta[name="description"], meta[property="og:description"]').forEach((meta) => {
+    meta.setAttribute('content', t('meta.description'));
+  });
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     const text = t(el.dataset.i18n);
@@ -661,44 +663,7 @@ document.querySelectorAll('.bench__arrow').forEach((arrow) => {
 });
 
 
-/* ---------- 7. Timeline: open a card ---------- */
-// Only one card is open at a time. The others dim (CSS: .has-open).
-
-const timeline = document.querySelector('.timeline');
-const toggles = document.querySelectorAll('.event__toggle');
-
-// "Click a card to see more": shown until the first card is opened, then gone for good
-const hint = document.querySelector('.timeline__hint');
-const HINT_KEY = 'matchday-hint-seen';
-if (localStorage.getItem(HINT_KEY)) hint.hidden = true;
-
-function hideHint() {
-  if (hint.hidden || hint.classList.contains('is-gone')) return;
-  localStorage.setItem(HINT_KEY, 'yes');
-  hint.classList.add('is-gone');                       // CSS fades it out in 0.3s
-  setTimeout(() => { hint.hidden = true; }, reduceMotion ? 0 : 300);
-}
-
-toggles.forEach((toggle) => {
-  toggle.addEventListener('click', () => {
-    const opening = toggle.getAttribute('aria-expanded') !== 'true';
-    // Close every card first...
-    toggles.forEach((other) => {
-      other.setAttribute('aria-expanded', 'false');
-      other.closest('.event').classList.remove('is-open');
-    });
-    // ...then open this one (unless it was already open)
-    if (opening) {
-      toggle.setAttribute('aria-expanded', 'true');
-      toggle.closest('.event').classList.add('is-open');
-      hideHint();
-    }
-    timeline.classList.toggle('has-open', opening);
-  });
-});
-
-
-/* ---------- 8. Theme: day match / night match ---------- */
+/* ---------- 8. Theme: day / night ---------- */
 // The little script at the top of index.html already picked the theme before the page
 // was drawn (saved choice, or the device's dark/light setting). Two switches do the
 // same job and stay in sync: Floodlights in the hero (on = night) and the nav icon.
@@ -793,7 +758,7 @@ function initTheme() {
 
 
 /* ---------- 9. Keyboard shortcuts ---------- */
-// G GitHub · I Instagram · L LinkedIn · E copy email · P penalty game · S sound · T theme · C flip card · ? this list
+// G GitHub · L LinkedIn · E copy email · D download CV · P penalty game · S sound · T theme · ? this list
 // They can be switched off in the ? popup (accessibility rule WCAG 2.1.4).
 
 const dialog = document.getElementById('shortcuts');
@@ -821,9 +786,9 @@ dialog.addEventListener('click', (event) => {
 
 const SHORTCUTS = {
   g: () => { window.location.href = 'https://github.com/ErosDika12'; },
-  i: () => { window.location.href = 'https://instagram.com/erosdika10'; },
   l: () => { window.location.href = 'https://www.linkedin.com/in/eros-dika/'; },
   e: () => copyEmail(),
+  d: () => document.querySelector('a[download]').click(),   // same as the Download CV button
   p: () => {
     document.getElementById('extra').scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth' });
     document.querySelector('.shot').focus({ preventScroll: true });
@@ -1238,7 +1203,8 @@ function openLightbox(button) {
   big.onload = () => { if (lbButton === button) lbImg.src = big.src; };
   big.src = button.dataset.full;
 
-  lbName.textContent = button.dataset.name;
+  // Brand names are the same in both languages; "School website" is translated
+  lbName.textContent = button.dataset.nameKey ? t(button.dataset.nameKey) : button.dataset.name;
   lbLink.href = button.dataset.url;
   lbLink.setAttribute('aria-label', t(button.dataset.visitAria));
 
@@ -1640,7 +1606,7 @@ kickBtn.addEventListener('keydown', (event) => {
 });
 
 
-/* ---------- 19. Dressing room (the locker) ---------- */
+/* ---------- 19. About me: the locker ---------- */
 // The doors open when the locker scrolls into view (CSS turns them in 1s).
 // Click or Enter on a thing inside: it flies to the middle with its caption.
 // Click it again, press Esc or click somewhere else: it goes back.
@@ -1702,7 +1668,7 @@ document.addEventListener('keydown', (event) => {
 });
 
 
-/* ---------- 20. Road to the final ---------- */
+/* ---------- 20. Certificates: the road to the final ---------- */
 // The path between the match cards is worked out from where the cards really are
 // (so it fits any screen), then drawn as one SVG line. As you scroll, the line draws
 // itself and a ball rolls along it; each card it reaches flips over and gets its badge.
@@ -1809,7 +1775,7 @@ function goldSparks(medal) {
   }
 }
 
-// Click or Enter: the card opens in place to show the match stats. One at a time; Esc closes.
+// Click or Enter: the card opens in place to show the details. One at a time; Esc closes.
 function toggleMatch(match, open) {
   const button = match.querySelector('.match__toggle');
   const stats = match.querySelector('.match__stats');
@@ -1908,7 +1874,7 @@ function keeperJump() {
 
 // Easter eggs (not in the ? list). Type "forza inter" or "lautaro" anywhere,
 // or click the ED badge 5 times fast. Letters that are part of a secret word
-// don't trigger the shortcuts (the i in "inter" won't open Instagram).
+// don't trigger the shortcuts (the t in "inter" won't switch the theme).
 const EGGS = {
   'forza inter': () => {
     flashLed('led.forza', 3000);

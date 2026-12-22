@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <!-- The printable CV: one A4 page. assets/Eros-Dika-CV.pdf is made from this file
+       (the command is in docs/decisions.md). Change something here = make the PDF again. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eros Dika · CV</title>
+  <meta name="description" content="CV of Eros Dika, web developer from Prishtina, Kosovo: projects, skills, certificates and awards.">
+  <link rel="canonical" href="https://erosdika12.github.io/cv.html">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <style>
+    @font-face { font-family: "Manrope"; src: url("assets/fonts/manrope-latin.woff2") format("woff2"); font-weight: 400 700; }
+    @font-face { font-family: "JetBrains Mono"; src: url("assets/fonts/jetbrains-mono-latin.woff2") format("woff2"); font-weight: 400 700; }
+
+    :root { --accent: #0e7490; --text: #000; --line: #c9d6da; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #fff; color: var(--text); font: 400 10.4pt/1.45 "Manrope", system-ui, sans-serif; }
+    main { max-width: 186mm; margin: 0 auto; }           /* A4 (210mm) minus 2 x 12mm margins */
+    a { color: var(--accent); text-decoration: none; }
+    ul { list-style: none; }
+
+    /* Header: name on the left, a small pitch drawing on the right */
+    header { display: flex; justify-content: space-between; align-items: center; gap: 8mm; padding-bottom: 4.5mm; border-bottom: 1.5pt solid var(--accent); }
+    h1 { font-size: 31pt; font-weight: 700; letter-spacing: -.02em; word-spacing: .12em; line-height: 1; }   /* a real gap, so CV scanners read two words */
+    .job { margin-top: 2mm; font-size: 13pt; font-weight: 700; color: var(--accent); }
+    .pitch-line { margin-top: 1mm; font-size: 11pt; }
+    .contact { display: grid; grid-template-columns: repeat(2, max-content); gap: 1mm 6mm; margin-top: 3mm; font: 400 8.2pt/1.4 "JetBrains Mono", monospace; }
+    header svg { flex-shrink: 0; width: 43mm; fill: none; stroke: var(--accent); stroke-width: 7; }
+
+    /* Sections: the heading on the left, the content on the right */
+    section { display: grid; grid-template-columns: 34mm 1fr; gap: 5mm; padding: 5.4mm 0; border-bottom: .5pt solid var(--line); }
+    section:last-child { border-bottom: 0; padding-bottom: 0; }
+    h2 { font-size: 10.5pt; font-weight: 700; line-height: 1.35; color: var(--accent); }
+    h3 { font-size: 10.5pt; font-weight: 700; line-height: 1.35; }
+    .item + .item { margin-top: 3.4mm; }
+    .row { display: flex; justify-content: space-between; align-items: baseline; gap: 5mm; }
+    .date, .tech { font: 400 8.2pt/1.45 "JetBrains Mono", monospace; }
+    .date { flex-shrink: 0; }
+    .where { font-weight: 400; }
+    p + p { margin-top: 1mm; }
+
+    @media screen { main { padding: 12mm 5mm; } }
+    @media screen and (max-width: 640px) {
+      header svg { display: none; }
+      section { grid-template-columns: 1fr; gap: 1.5mm; }
+      .row { flex-direction: column; gap: 0; }
+      .contact { grid-template-columns: 1fr; font-size: 10pt; }
+      .contact a, .item a { display: inline-block; padding: 6px 0; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <div>
+        <h1>Eros Dika</h1>
+        <p class="job">Web Developer</p>
+        <p class="pitch-line">I build modern websites for businesses in Kosovo.</p>
+        <p class="contact">
+          <a href="mailto:erosdika007@gmail.com">erosdika007@gmail.com</a>
+          <a href="https://erosdika12.github.io/">erosdika12.github.io</a>
+          <a href="https://github.com/ErosDika12">github.com/ErosDika12</a>
+          <a href="https://www.linkedin.com/in/eros-dika/">linkedin.com/in/eros-dika</a>
+        </p>
+      </div>
+      <svg viewBox="-24 -4 1098 688" aria-hidden="true">
+        <rect width="1050" height="680"/><path d="M525 0v680"/><circle cx="525" cy="340" r="91.5"/>
+        <rect y="138" width="165" height="403"/><rect y="248" width="55" height="183"/><path d="M165 267a91.5 91.5 0 0 1 0 146"/>
+        <rect x="885" y="138" width="165" height="403"/><rect x="995" y="248" width="55" height="183"/><path d="M885 267a91.5 91.5 0 0 0 0 146"/>
+        <circle cx="525" cy="340" r="14" fill="#0e7490"/>
+      </svg>
+    </header>
+
+    <section>
+      <h2>About me</h2>
+      <p>I'm Eros, a 14-year-old programmer from Prishtina. I work on both the frontend and the backend, with HTML, CSS, Python and AI engineering. I build websites for real businesses in Kosovo, and I speak Albanian and English.</p>
+    </section>
+
+    <section>
+      <h2>Projects</h2>
+      <div>
+        <div class="item">
+          <div class="row"><h3>Seven Summits Lounge <span class="where">· Restaurant and lounge, Peja</span></h3><span class="date">In progress</span></div>
+          <p>Solo project: design and code. The restaurant's full website, from design to launch.</p>
+          <p class="tech">HTML · CSS · JavaScript · <a href="https://seven-summits-lounge.vercel.app/">seven-summits-lounge.vercel.app</a></p>
+        </div>
+        <div class="item">
+          <!-- The school's name is kept out of the text on purpose, so the link has a plain label -->
+          <div class="row"><h3>A school in Kosovo</h3><span class="date">Published 28 November 2026</span></div>
+          <p>Solo project: design and code. The school's full website, published and live.</p>
+          <p class="tech">Astro · HTML · CSS · JavaScript · <a href="https://mitrushkuteli.com/">Visit the school website</a></p>
+        </div>
+        <div class="item">
+          <div class="row"><h3>Taverna Menata <span class="where">· Traditional tavern, Prishtina</span></h3><span class="date">New version: January 2027</span></div>
+          <p>Design and code, together with Luana Sherifi. The tavern's full website, designed and coded as a team.</p>
+          <p class="tech">HTML · CSS · JavaScript · <a href="https://taverna-menata-production.up.railway.app/">taverna-menata-production.up.railway.app</a></p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Certificates and awards</h2>
+      <div>
+        <div class="item">
+          <div class="row"><h3>Artificial Intelligence</h3><span class="date">24 Jun 2026</span></div>
+          <p>Certificate of completion, 72 academic hours. Algorithmics Prishtina by CAT.</p>
+        </div>
+        <div class="item">
+          <div class="row"><h3>Python Pro</h3><span class="date">19 May 2026</span></div>
+          <p>Python Programmer's certificate, 2nd year, 64 classes. Algorithmics Prishtina by CAT.</p>
+        </div>
+        <div class="item">
+          <div class="row"><h3>Gold medal, 5th International STEM Olympiad</h3><span class="date">1 Mar 2025</span></div>
+          <p>Final round, Coding category. Frankfurt, Germany.</p>
+        </div>
+        <div class="item">
+          <div class="row"><h3>Python Start</h3><span class="date">28 Oct 2024</span></div>
+          <p>Programmer's certificate, 1st year, 64 classes. Algorithmics Prishtina by CAT.</p>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Skills</h2>
+      <div>
+        <p><strong>Main skills:</strong> HTML, CSS, Python, AI engineering, prompt engineering, Git, GSAP, Claude Code, responsive design, accessibility, SEO and performance</p>
+        <p><strong>Also used:</strong> GitHub, Vercel, Astro, Railway, Figma, Lighthouse</p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Languages</h2>
+      <p>Albanian, English</p>
+    </section>
+
+    <section>
+      <h2>Hobbies</h2>
+      <p>Music, running, gym</p>
+    </section>
+  </main>
+</body>
+</html>
