@@ -2,14 +2,14 @@
    Eros Dika · service worker (works offline)
    A small helper the browser runs next to the site. It keeps a copy of the site's files,
    so the main page still opens without internet.
-   - Pages (HTML): network first, so visitors always get the newest version when online;
-     the saved copy is only used offline.
-   - Everything else (CSS, JS, fonts, pictures, the CV): saved copy first, it's faster.
+   - Pages and code (HTML, JS, CSS, manifest): network first, so the page never mixes an old
+     texts.js or main.js with a new index.html. The saved copy is only used offline.
+   - Fonts, pictures, icons and the CV: saved copy first, it's faster (they rarely change).
    - The GitHub API and other sites are never touched: they go straight to the network.
    VERSION is set automatically by docs/tools/bump-sw.js (run before every commit).
    ========================================================= */
 
-const VERSION = 'matchday-20261223-1427-ef3c923';
+const VERSION = 'matchday-20261223-2059-af70a11';
 
 // Saved when the service worker is installed
 const FILES = [
@@ -42,12 +42,14 @@ const FILES = [
   'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js'
 ];
 const GSAP_HOST = 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/';
+const CODE = /\.(js|css|html|webmanifest)$/;   // this site's code files: always network first
 
 // Install: save every file. If one fails, the install fails and is tried again next visit.
+// cache: 'reload' = straight from the server, never an old copy from the browser's own cache.
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(VERSION)
-      .then((cache) => cache.addAll(FILES))
+      .then((cache) => cache.addAll(FILES.map((file) => new Request(file, { cache: 'reload' }))))
       .then(() => self.skipWaiting())   // use the new version straight away
   );
 });
@@ -73,27 +75,36 @@ self.addEventListener('fetch', (event) => {
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request)
-        .then((response) => {
-          if (response.ok) {
-            const copy = response.clone();
-            caches.open(VERSION).then((cache) => cache.put(request, copy));
-          }
-          return response;
-        })
+        .then((response) => saveCopy(request, response))
         .catch(() => caches.match(request, { ignoreSearch: true })
           .then((saved) => saved || caches.match('/404.html')))
     );
     return;
   }
 
-  // Files: saved copy first, otherwise the network (and save what came back)
+  // Code (JS, CSS, manifest): network first too. cache: 'no-cache' asks the server whether the
+  // browser's copy is still current (a quick "not modified" answer if it is), so a new
+  // index.html is never paired with an old texts.js. Offline: the saved copy.
+  if (ours && CODE.test(url.pathname)) {
+    event.respondWith(
+      fetch(request, { cache: 'no-cache' })
+        .then((response) => saveCopy(request, response))
+        .catch(() => caches.match(request, { ignoreSearch: true }))
+    );
+    return;
+  }
+
+  // Fonts, pictures, icons, the CV, GSAP (its address has a fixed version): saved copy first
   event.respondWith(
-    caches.match(request, { ignoreSearch: true }).then((saved) => saved || fetch(request).then((response) => {
-      if (response.ok && ours) {
-        const copy = response.clone();
-        caches.open(VERSION).then((cache) => cache.put(request, copy));
-      }
-      return response;
-    }))
+    caches.match(request, { ignoreSearch: true }).then((saved) => saved || fetch(request).then((response) => (ours ? saveCopy(request, response) : response)))
   );
 });
+
+// Keep a copy of a good answer for offline use, and hand the answer back
+function saveCopy(request, response) {
+  if (response.ok) {
+    const copy = response.clone();
+    caches.open(VERSION).then((cache) => cache.put(request, copy));
+  }
+  return response;
+}

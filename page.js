@@ -19,27 +19,41 @@ const root = document.documentElement;
 
 let lang = localStorage.getItem('lang') === 'sq' ? 'sq' : 'en';
 
+// The text for a key, or undefined if texts.js doesn't have it (then the HTML text stays).
+// On this computer a missing key also gives a warning in the console.
+const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+function findText(key) {
+  const text = TEXTS[lang]?.[key] ?? TEXTS.en?.[key];
+  if (text === undefined && IS_LOCAL) console.warn(`texts.js has no text for "${key}"`);
+  return text;
+}
 function t(key) {
-  return TEXTS[lang][key] ?? TEXTS.en[key] ?? '';
+  return findText(key) ?? '';
 }
 
 function applyLanguage() {
   root.lang = lang;
   const meta = root.dataset.meta;
-  document.title = t(meta + '.metaTitle');
-  document.querySelector('meta[name="description"]').setAttribute('content', t(meta + '.metaDesc'));
+  const title = findText(meta + '.metaTitle');
+  if (title !== undefined) document.title = title;
+  const description = findText(meta + '.metaDesc');
+  if (description !== undefined) document.querySelector('meta[name="description"]').setAttribute('content', description);
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
-    el.textContent = t(el.dataset.i18n);
+    const text = findText(el.dataset.i18n);
+    if (text !== undefined) el.textContent = text;
     if (el.classList.contains('roll')) el.dataset.text = el.textContent;   // the rollover copy
   });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
-    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    const text = findText(el.dataset.i18nAria);
+    if (text !== undefined) el.setAttribute('aria-label', text);
   });
   document.querySelectorAll('[data-i18n-list]').forEach((list) => {
-    list.replaceChildren(...t(list.dataset.i18nList).split('|').map((text) => {
+    const text = findText(list.dataset.i18nList);
+    if (text === undefined) return;
+    list.replaceChildren(...text.split('|').map((part) => {
       const li = document.createElement('li');
-      li.textContent = text;
+      li.textContent = part;
       return li;
     }));
   });

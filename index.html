@@ -61,7 +61,39 @@
   <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="assets/fonts/jetbrains-mono-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <link rel="stylesheet" href="styles.css">
+  <!-- ?v=2: a new address for the code files, so no browser reuses a copy saved before December 2026 -->
+  <link rel="stylesheet" href="styles.css?v=2">
+
+  <!-- One-time move to the service worker that fetches code fresh (December 2026).
+       Older service workers handed out their saved texts.js and main.js with a newer page, which
+       left service cards empty. If one of those older copies is in charge, this hides the page,
+       waits for the new service worker to take over (it deletes the old saved files itself) and
+       then loads the page once more. Fresh visitors and anyone who has already moved skip this. -->
+  <style>html.moving body { visibility: hidden; }</style>
+  <script>
+    (function () {
+      var FIRST_FRESH = 'matchday-20261223-1434';   // saved-file names older than this come from the old service worker
+      try {
+        if (!navigator.serviceWorker || !navigator.serviceWorker.controller || !window.caches) return;
+        if (localStorage.getItem('cache-moved') || sessionStorage.getItem('cache-moving')) return;
+      } catch (e) { return; }
+      var html = document.documentElement;
+      var show = function () { html.classList.remove('moving'); };
+      html.classList.add('moving');
+      setTimeout(show, 4000);   // never leave the page hidden, even if the new service worker is slow
+      caches.keys().then(function (names) {
+        var old = names.some(function (name) { return name.indexOf('matchday-') === 0 && name < FIRST_FRESH; });
+        if (!old) { localStorage.setItem('cache-moved', '1'); show(); return; }
+        // A reload while the old service worker is in charge would still get the old main.js
+        // (Chrome keeps it in memory), so reload only once the new one has taken over.
+        navigator.serviceWorker.addEventListener('controllerchange', function () {
+          sessionStorage.setItem('cache-moving', '1');   // only once, even if something goes wrong
+          location.reload();
+        });
+        navigator.serviceWorker.getRegistration().then(function (reg) { if (reg) reg.update(); });   // look for the new sw.js now
+      }).catch(show);
+    })();
+  </script>
 
   <!-- If the visitor has NOT asked for reduced motion, add the "motion" class.
        CSS uses it to hide things (pitch lines, hero intro) that GSAP then animates in. -->
@@ -79,8 +111,8 @@
   <!-- GSAP (animations) is loaded by main.js after the page has loaded, so it never slows the first paint.
        "defer" = run after the page is read, in this order -->
 
-  <script src="texts.js" defer></script>
-  <script src="main.js" defer></script>
+  <script src="texts.js?v=2" defer></script>
+  <script src="main.js?v=2" defer></script>
 </head>
 <body>
   <!-- Reading progress: a thin line with a ball at its tip -->
@@ -436,7 +468,7 @@
                 <!-- Details: the topics, filled in from texts.js (road.s1, split at each |) -->
                 <div id="stats-1" class="match__stats" hidden>
                   <p class="label" data-i18n="road.stats">Details</p>
-                  <ul data-i18n-list="road.s1"></ul>
+                  <ul data-i18n-list="road.s1"><li>Python basics</li><li>Functions and modules</li><li>Algorithms and data processing</li><li>Object-oriented programming</li><li>Pygame game development</li></ul>
                 </div>
               </div>
             </div>
@@ -463,7 +495,7 @@
                 <!-- Details: the topics, filled in from texts.js (road.s2, split at each |) -->
                 <div id="stats-2" class="match__stats" hidden>
                   <p class="label" data-i18n="road.stats">Details</p>
-                  <ul data-i18n-list="road.s2"></ul>
+                  <ul data-i18n-list="road.s2"><li>Final round</li><li>Coding category</li><li>Frankfurt, Germany</li></ul>
                 </div>
               </div>
             </div>
@@ -488,7 +520,7 @@
                 <!-- Details: the topics, filled in from texts.js (road.s3, split at each |) -->
                 <div id="stats-3" class="match__stats" hidden>
                   <p class="label" data-i18n="road.stats">Details</p>
-                  <ul data-i18n-list="road.s3"></ul>
+                  <ul data-i18n-list="road.s3"><li>Mobile development</li><li>Data analysis</li><li>Basics of machine learning</li><li>3D games</li><li>Web development</li></ul>
                 </div>
               </div>
             </div>
@@ -513,7 +545,7 @@
                 <!-- Details: the topics, filled in from texts.js (road.s4, split at each |) -->
                 <div id="stats-4" class="match__stats" hidden>
                   <p class="label" data-i18n="road.stats">Details</p>
-                  <ul data-i18n-list="road.s4"></ul>
+                  <ul data-i18n-list="road.s4"><li>Text, code, image, audio and video generation</li><li>Prompt techniques</li><li>3D models</li><li>AI animation</li><li>Project work</li></ul>
                 </div>
               </div>
             </div>
@@ -732,43 +764,43 @@
       <ul class="services">
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 8h18M8 21h8M12 17v4"/></svg>
-            <h3 class="service__title" data-i18n="services.web.title"></h3>
-            <p class="service__text" data-i18n="services.web.text"></p>
-            <ul class="service__list" data-i18n-list="services.web.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <h3 class="service__title" data-i18n="services.web.title">Websites</h3>
+            <p class="service__text" data-i18n="services.web.text">A fast, modern site for your business that works on every phone.</p>
+            <ul class="service__list" data-i18n-list="services.web.get" data-i18n-aria="services.get" aria-label="What you get"><li>Albanian and English versions</li><li>Menu, contact, map and opening hours</li><li>Found on Google</li></ul>
             <p class="service__proof"><a class="service__link" href="https://taverna-menata-production.up.railway.app/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span class="roll" data-i18n="services.seeTaverna" data-text="See Taverna Menata">See Taverna Menata</span></a><a class="service__link" href="https://mitrushkuteli.com/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span class="roll" data-i18n="services.seeSchool" data-text="See the school site">See the school site</span></a></p>
           </li>
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M6 4v4M10 4v4"/></svg>
-            <h3 class="service__title" data-i18n="services.apps.title"></h3>
-            <p class="service__text" data-i18n="services.apps.text"></p>
-            <ul class="service__list" data-i18n-list="services.apps.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <h3 class="service__title" data-i18n="services.apps.title">Web apps</h3>
+            <p class="service__text" data-i18n="services.apps.text">Apps that run in the browser and install on a phone, built around how your team works.</p>
+            <ul class="service__list" data-i18n-list="services.apps.get" data-i18n-aria="services.get" aria-label="What you get"><li>Calendars, bookings and reminders</li><li>Works on phone and computer</li><li>Works even without internet</li></ul>
             <p class="service__proof service__proof--text" data-i18n="services.apps.proof">Currently building a hearings calendar app for a firm in Prishtina.</p>
           </li>
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-            <h3 class="service__title" data-i18n="services.admin.title"></h3>
-            <p class="service__text" data-i18n="services.admin.text"></p>
-            <ul class="service__list" data-i18n-list="services.admin.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <h3 class="service__title" data-i18n="services.admin.title">Management systems</h3>
+            <p class="service__text" data-i18n="services.admin.text">One dashboard to manage your business: menus, prices, records or clients.</p>
+            <ul class="service__list" data-i18n-list="services.admin.get" data-i18n-aria="services.get" aria-label="What you get"><li>A private login</li><li>Change content without touching code</li><li>Lists, search and records</li></ul>
             <p class="service__proof"><a class="service__link" href="https://taverna-menata-production.up.railway.app/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span class="roll" data-i18n="services.seeTaverna" data-text="See Taverna Menata">See Taverna Menata</span></a> <span class="service__note" data-i18n="services.admin.proof">has its own admin panel</span></p>
           </li>
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M4 13a8 8 0 0 0 14.5 4.5L21 15M3 4v5h5M21 20v-5h-5"/></svg>
-            <h3 class="service__title" data-i18n="services.redo.title"></h3>
-            <p class="service__text" data-i18n="services.redo.text"></p>
-            <ul class="service__list" data-i18n-list="services.redo.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <h3 class="service__title" data-i18n="services.redo.title">Redesigns</h3>
+            <p class="service__text" data-i18n="services.redo.text">Your old site, rebuilt to look modern and load fast.</p>
+            <ul class="service__list" data-i18n-list="services.redo.get" data-i18n-aria="services.get" aria-label="What you get"><li>A new design</li><li>Faster on phones</li><li>Better accessibility and SEO</li></ul>
           </li>
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0zM20 3v4M22 5h-4"/></svg>
-            <h3 class="service__title" data-i18n="services.ai.title"></h3>
-            <p class="service__text" data-i18n="services.ai.text"></p>
-            <ul class="service__list" data-i18n-list="services.ai.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <h3 class="service__title" data-i18n="services.ai.title">AI features</h3>
+            <p class="service__text" data-i18n="services.ai.text">Smart features powered by AI, added to your site or app.</p>
+            <ul class="service__list" data-i18n-list="services.ai.get" data-i18n-aria="services.get" aria-label="What you get"><li>An assistant that answers common questions</li><li>Help writing texts and descriptions</li><li>AI image and content tools</li></ul>
             <p class="service__proof"><a class="service__link" href="#road"><span class="roll" data-i18n="services.ai.proof" data-text="Artificial Intelligence certificate">Artificial Intelligence certificate</span></a></p>
           </li>
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6M12 19h8"/></svg>
-            <h3 class="service__title" data-i18n="services.python.title"></h3>
-            <p class="service__text" data-i18n="services.python.text"></p>
-            <ul class="service__list" data-i18n-list="services.python.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <h3 class="service__title" data-i18n="services.python.title">Python tools and automation</h3>
+            <p class="service__text" data-i18n="services.python.text">Small programs that do boring, repeated work for you.</p>
+            <ul class="service__list" data-i18n-list="services.python.get" data-i18n-aria="services.get" aria-label="What you get"><li>Scripts that handle files and data</li><li>Reports made automatically</li><li>Hours saved every week</li></ul>
             <p class="service__proof"><a class="service__link" href="#road"><span class="roll" data-i18n="services.python.proof" data-text="Python Start and Python Pro certificates">Python Start and Python Pro certificates</span></a></p>
           </li>
       </ul>

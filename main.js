@@ -55,39 +55,61 @@ const EMAIL = 'erosdika007@gmail.com';
 let lang = localStorage.getItem('lang') === 'sq' ? 'sq' : 'en';
 let langVersion = 0;   // goes up on every switch, so old text effects know to stop
 
-// Returns the text for a key in the current language
+// Returns the text for a key in the current language, or undefined if texts.js doesn't have it
+// (for example an old saved texts.js next to a newer page). On this computer it also warns.
+const IS_LOCAL = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+const warnedKeys = new Set();
+function findText(key) {
+  const text = TEXTS[lang]?.[key] ?? TEXTS.en?.[key];
+  if (text === undefined && IS_LOCAL && !warnedKeys.has(key)) {
+    warnedKeys.add(key);
+    console.warn(`texts.js has no text for "${key}"`);
+  }
+  return text;
+}
+// For code that needs a string: a missing key gives ''
 function t(key) {
-  return TEXTS[lang][key] ?? TEXTS.en[key] ?? '';
+  return findText(key) ?? '';
 }
 
 function applyLanguage() {
   langVersion += 1;
   document.documentElement.lang = lang;   // screen readers pronounce the right language
-  document.title = t('meta.title');
-  document.querySelectorAll('meta[name="description"], meta[property="og:description"]').forEach((meta) => {
-    meta.setAttribute('content', t('meta.description'));
-  });
+  // A missing key never empties anything: the English text written in index.html stays
+  const title = findText('meta.title');
+  if (title !== undefined) document.title = title;
+  const description = findText('meta.description');
+  if (description !== undefined) {
+    document.querySelectorAll('meta[name="description"], meta[property="og:description"]').forEach((meta) => {
+      meta.setAttribute('content', description);
+    });
+  }
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
-    const text = t(el.dataset.i18n);
-    if (el.textContent !== text) el.textContent = text;   // only touch the page when the text really changes
+    const text = findText(el.dataset.i18n);
+    if (text !== undefined && el.textContent !== text) el.textContent = text;   // only touch the page when the text really changes
     if (el.classList.contains('roll')) el.dataset.text = el.textContent;  // the rollover copy
   });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => {
-    el.setAttribute('aria-label', t(el.dataset.i18nAria));
+    const text = findText(el.dataset.i18nAria);
+    if (text !== undefined) el.setAttribute('aria-label', text);
   });
   //   data-i18n-placeholder="key" -> the grey hint inside a text box
   document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
-    el.placeholder = t(el.dataset.i18nPlaceholder);
+    const text = findText(el.dataset.i18nPlaceholder);
+    if (text !== undefined) el.placeholder = text;
   });
   document.querySelectorAll('[data-i18n-note]').forEach((el) => {
-    el.dataset.note = t(el.dataset.i18nNote);
+    const text = findText(el.dataset.i18nNote);
+    if (text !== undefined) el.dataset.note = text;
   });
   //   data-i18n-list="key"   -> a <ul> filled with one <li> per part (split at |)
   document.querySelectorAll('[data-i18n-list]').forEach((list) => {
-    list.replaceChildren(...t(list.dataset.i18nList).split('|').map((text) => {
+    const text = findText(list.dataset.i18nList);
+    if (text === undefined) return;
+    list.replaceChildren(...text.split('|').map((part) => {
       const li = document.createElement('li');
-      li.textContent = text;
+      li.textContent = part;
       return li;
     }));
   });
