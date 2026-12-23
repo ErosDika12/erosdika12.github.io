@@ -16,16 +16,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
 
   <!-- Page title and description (what Google shows). main.js swaps them when the language changes. -->
-  <title>Eros Dika · Web Developer</title>
+  <title>Eros Dika · Web Developer &amp; Programmer</title>
   <meta name="description" content="Eros Dika, web developer from Prishtina, Kosovo. I build modern websites for businesses in Kosovo.">
   <link rel="canonical" href="https://erosdika12.github.io/">
   <!-- Browser bar colour. The script after styles.css sets it to the theme's background. -->
-  <meta name="theme-color" content="#f7f8fa">
+  <meta name="theme-color" content="#f3efe6">
 
   <!-- Open Graph: the preview card when the link is shared -->
   <!-- Social apps need full URLs here -->
   <meta property="og:type" content="website">
-  <meta property="og:title" content="Eros Dika · Web Developer">
+  <meta property="og:title" content="Eros Dika · Web Developer & Programmer">
   <meta property="og:description" content="Eros Dika, web developer from Prishtina, Kosovo. I build modern websites for businesses in Kosovo.">
   <meta property="og:image" content="https://erosdika12.github.io/assets/og-image.png">
   <meta property="og:image:width" content="1200">
@@ -107,9 +107,8 @@
         </ul>
       </nav>
       <!-- Command menu: this button, Ctrl+K (Cmd+K on a Mac) or the / key. main.js writes the right keys. -->
-      <!-- The name screen readers hear starts with the visible keys ("Ctrl K"), so voice control can match it -->
-      <button id="open-cmdk" class="cmdk-btn" type="button" aria-haspopup="dialog">
-        <span class="cmdk-btn__keys">Ctrl K</span><span class="sr-only" data-i18n="cmdk.open">Open the command menu</span>
+      <button id="open-cmdk" class="cmdk-btn" type="button" aria-haspopup="dialog" data-i18n-aria="cmdk.open" aria-label="Open the command menu">
+        <span class="cmdk-btn__keys" aria-hidden="true">Ctrl K</span>
       </button>
       <!-- Language switch EN / SQ -->
       <button id="lang-toggle" class="lang" type="button" data-i18n-aria="lang.aria" aria-label="EN / SQ, switch language to Albanian">
@@ -174,7 +173,7 @@
             <!-- The inner part moves a bit further than the button (magnet effect, main.js) -->
             <span class="cta__inner">
               <span class="cta__dot" aria-hidden="true"></span>
-              <span data-i18n="hero.cta">OPEN FOR PROJECTS · EMAIL ME</span>
+              <span data-i18n="hero.cta">OPEN FOR PROJECTS · SAY HI</span> <span class="cta__arrow" aria-hidden="true">→</span>
             </span>
             <span class="cta__corners" aria-hidden="true"></span>
           </a>
@@ -193,6 +192,7 @@
           <div class="facts__actions">
             <a class="btn-fill" href="#match">
               <span class="btn-fill__label" data-i18n="facts.projects">See my projects</span>
+              <span class="btn-fill__arrows" aria-hidden="true"><span>→→→</span></span>
             </a>
             <!-- "download" saves the file with this name instead of opening it -->
             <a class="btn-fill" href="assets/Eros-Dika-CV.pdf" download="Eros-Dika-CV.pdf" data-i18n="cv.download">Download CV</a>
@@ -354,7 +354,7 @@
                   <div><dt class="label" data-i18n="ev.k.date">Date</dt><dd data-i18n="ev.school.date">Published 28 November 2026</dd></div>
                 </dl>
                 <p class="event__links">
-                  <a class="event__link ext-link" href="https://mitrushkuteli.com/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note" data-i18n-aria="ev.school.aria" aria-label="Visit the school website"><span class="roll" data-i18n="ev.visit" data-text="Visit site">Visit site</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+                  <a class="roll event__link" href="https://mitrushkuteli.com/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note" data-i18n="ev.visit" data-i18n-aria="ev.school.aria" aria-label="Visit the school website" data-text="Visit site →">Visit site →</a>
                 </p>
               </div>
             </div>
@@ -379,7 +379,7 @@
                   <div><dt class="label" data-i18n="ev.k.date">Date</dt><dd data-i18n="ev.taverna.date">New version: January 2027</dd></div>
                 </dl>
                 <p class="event__links">
-                  <a class="event__link ext-link" href="https://taverna-menata-production.up.railway.app/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note" data-i18n-aria="ev.taverna.aria" aria-label="Visit the Taverna Menata website"><span class="roll" data-i18n="ev.visit" data-text="Visit site">Visit site</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+                  <a class="roll event__link" href="https://taverna-menata-production.up.railway.app/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note" data-i18n="ev.visit" data-i18n-aria="ev.taverna.aria" aria-label="Visit the Taverna Menata website" data-text="Visit site →">Visit site →</a>
                 </p>
               </div>
             </div>
@@ -416,7 +416,7 @@
       <div class="road">
         <svg class="road__lines" aria-hidden="true"><path class="road__path"/></svg>
         <ol class="road__list">
-          <li class="match" data-stop="1" id="cert-python-start">
+          <li class="match" data-stop="1">
             <div class="match__inner">
               <!-- Back: what you see before the ball gets here -->
               <div class="match__back" aria-hidden="true"><span data-i18n="road.y1">2024</span></div>
@@ -468,7 +468,7 @@
               </div>
             </div>
           </li>
-          <li class="match" data-stop="3" id="cert-python-pro">
+          <li class="match" data-stop="3">
             <div class="match__inner">
               <!-- Back: what you see before the ball gets here -->
               <div class="match__back" aria-hidden="true"><span data-i18n="road.y3">2026</span></div>
@@ -493,7 +493,7 @@
               </div>
             </div>
           </li>
-          <li class="match" data-stop="4" id="cert-ai">
+          <li class="match" data-stop="4">
             <div class="match__inner">
               <!-- Back: what you see before the ball gets here -->
               <div class="match__back" aria-hidden="true"><span data-i18n="road.y4">2026</span></div>
@@ -728,264 +728,23 @@
         </div>
         <h2 id="services-title" class="section__title"><span class="mask" data-i18n="services.title">What I can build for you</span></h2>
       </div>
-      <!-- Six cards built the same way: icon, title, one line, then "More details" opens the rest in place.
-           main.js closes them on start (so without JavaScript everything stays readable) and keeps one open at a time. -->
       <ul class="services">
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 8h18M8 21h8M12 17v4"/></svg>
-            <h3 class="service__title" data-i18n="svc.web.title"></h3>
-            <p class="service__text" data-i18n="svc.web.text"></p>
-            <button class="service__toggle under-link" type="button" aria-expanded="false" aria-controls="svc-1">
-              <span class="service__toggle-text" data-i18n="svc.more">More details</span><span class="service__sign" aria-hidden="true"></span>
-            </button>
-            <div id="svc-1" class="service__details">
-              <div class="service__details-inner">
-                <h4 class="label" data-i18n="svc.get">What you get</h4>
-                <ul class="service__list" data-i18n-list="svc.web.get"></ul>
-                <h4 class="label" data-i18n="svc.for">Good for</h4>
-                <p data-i18n="svc.web.for"></p>
-                <h4 class="label" data-i18n="svc.proof">Proof</h4>
-                <div class="service__proof"><a class="under-link ext-link" href="https://taverna-menata-production.up.railway.app/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span data-i18n="svc.taverna">Taverna Menata</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a><a class="under-link ext-link" href="https://mitrushkuteli.com/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span data-i18n="svc.school">The school site</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></div>
-              </div>
-            </div>
-          </li>
-          <li class="service">
-            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
-            <h3 class="service__title" data-i18n="svc.admin.title"></h3>
-            <p class="service__text" data-i18n="svc.admin.text"></p>
-            <button class="service__toggle under-link" type="button" aria-expanded="false" aria-controls="svc-2">
-              <span class="service__toggle-text" data-i18n="svc.more">More details</span><span class="service__sign" aria-hidden="true"></span>
-            </button>
-            <div id="svc-2" class="service__details">
-              <div class="service__details-inner">
-                <h4 class="label" data-i18n="svc.get">What you get</h4>
-                <ul class="service__list" data-i18n-list="svc.admin.get"></ul>
-                <h4 class="label" data-i18n="svc.for">Good for</h4>
-                <p data-i18n="svc.admin.for"></p>
-                <h4 class="label" data-i18n="svc.proof">Proof</h4>
-                <div class="service__proof"><a class="under-link ext-link" href="https://taverna-menata-production.up.railway.app/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span data-i18n="svc.taverna">Taverna Menata</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a></div>
-              </div>
-            </div>
-          </li>
-          <li class="service">
-            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M9 16l2 2 4-4"/></svg>
-            <h3 class="service__title" data-i18n="svc.apps.title"></h3>
-            <p class="service__text" data-i18n="svc.apps.text"></p>
-            <button class="service__toggle under-link" type="button" aria-expanded="false" aria-controls="svc-3">
-              <span class="service__toggle-text" data-i18n="svc.more">More details</span><span class="service__sign" aria-hidden="true"></span>
-            </button>
-            <div id="svc-3" class="service__details">
-              <div class="service__details-inner">
-                <h4 class="label" data-i18n="svc.get">What you get</h4>
-                <ul class="service__list" data-i18n-list="svc.apps.get"></ul>
-                <h4 class="label" data-i18n="svc.for">Good for</h4>
-                <p data-i18n="svc.apps.for"></p>
-                <h4 class="label" data-i18n="svc.proof">Proof</h4>
-                <div class="service__proof"><p data-i18n="svc.apps.proof">Currently building: a hearings calendar web app for a firm in Prishtina.</p></div>
-              </div>
-            </div>
+            <h3 class="service__title" data-i18n="services.new.title"></h3>
+            <p class="service__text" data-i18n="services.new.text"></p>
+            <a class="roll event__link" href="#ev-ss" data-i18n="services.new.proof" data-text="See Seven Summits Lounge">See Seven Summits Lounge</a>
           </li>
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M4 13a8 8 0 0 0 14.5 4.5L21 15M3 4v5h5M21 20v-5h-5"/></svg>
-            <h3 class="service__title" data-i18n="svc.redo.title"></h3>
-            <p class="service__text" data-i18n="svc.redo.text"></p>
-            <button class="service__toggle under-link" type="button" aria-expanded="false" aria-controls="svc-4">
-              <span class="service__toggle-text" data-i18n="svc.more">More details</span><span class="service__sign" aria-hidden="true"></span>
-            </button>
-            <div id="svc-4" class="service__details">
-              <div class="service__details-inner">
-                <h4 class="label" data-i18n="svc.get">What you get</h4>
-                <ul class="service__list" data-i18n-list="svc.redo.get"></ul>
-                <h4 class="label" data-i18n="svc.for">Good for</h4>
-                <p data-i18n="svc.redo.for"></p>
-                <h4 class="label" data-i18n="svc.proof">Proof</h4>
-                <div class="service__proof"><a class="under-link" href="#check"><span data-i18n="svc.redo.proof">Test your site first</span></a></div>
-              </div>
-            </div>
-          </li>
-          <li class="service">
-            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0zM20 3v4M22 5h-4"/></svg>
-            <h3 class="service__title" data-i18n="svc.ai.title"></h3>
-            <p class="service__text" data-i18n="svc.ai.text"></p>
-            <button class="service__toggle under-link" type="button" aria-expanded="false" aria-controls="svc-5">
-              <span class="service__toggle-text" data-i18n="svc.more">More details</span><span class="service__sign" aria-hidden="true"></span>
-            </button>
-            <div id="svc-5" class="service__details">
-              <div class="service__details-inner">
-                <h4 class="label" data-i18n="svc.get">What you get</h4>
-                <ul class="service__list" data-i18n-list="svc.ai.get"></ul>
-                <h4 class="label" data-i18n="svc.for">Good for</h4>
-                <p data-i18n="svc.ai.for"></p>
-                <h4 class="label" data-i18n="svc.proof">Proof</h4>
-                <div class="service__proof"><a class="under-link" href="#cert-ai"><span data-i18n="svc.ai.proof">Artificial Intelligence certificate</span></a></div>
-              </div>
-            </div>
-          </li>
-          <li class="service">
-            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="m7 11 2-2-2-2M11 13h4"/></svg>
-            <h3 class="service__title" data-i18n="svc.python.title"></h3>
-            <p class="service__text" data-i18n="svc.python.text"></p>
-            <button class="service__toggle under-link" type="button" aria-expanded="false" aria-controls="svc-6">
-              <span class="service__toggle-text" data-i18n="svc.more">More details</span><span class="service__sign" aria-hidden="true"></span>
-            </button>
-            <div id="svc-6" class="service__details">
-              <div class="service__details-inner">
-                <h4 class="label" data-i18n="svc.get">What you get</h4>
-                <ul class="service__list" data-i18n-list="svc.python.get"></ul>
-                <h4 class="label" data-i18n="svc.for">Good for</h4>
-                <p data-i18n="svc.python.for"></p>
-                <h4 class="label" data-i18n="svc.proof">Proof</h4>
-                <div class="service__proof"><a class="under-link" href="#cert-python-start"><span data-i18n="svc.python.proof1">Python Start certificate</span></a><a class="under-link" href="#cert-python-pro"><span data-i18n="svc.python.proof2">Python Pro certificate</span></a></div>
-              </div>
-            </div>
+            <h3 class="service__title" data-i18n="services.redo.title"></h3>
+            <p class="service__text" data-i18n="services.redo.text"></p>
           </li>
       </ul>
-      <a class="btn-fill services__talk" href="mailto:erosdika007@gmail.com?subject=Project%20idea">
-        <span class="btn-fill__label" data-i18n="svc.talk">Tell me what you need</span>
+      <a class="btn-fill services__talk" href="mailto:erosdika007@gmail.com">
+        <span class="btn-fill__label" data-i18n="services.talk">Let's talk</span>
+        <span class="btn-fill__arrows" aria-hidden="true"><span>→→→</span></span>
       </a>
-    </section>
-
-    <!-- ============ VAR CHECK: test a website with Google PageSpeed ============
-         One field, one button. main.js asks Google only when the button is pressed. -->
-    <section id="check" class="section container" aria-labelledby="check-title">
-      <div class="section__head">
-        <div class="section__mark">
-          <span class="section__num" aria-hidden="true"></span>
-          <p class="label scramble" data-i18n="check.label">VAR CHECK</p>
-        </div>
-        <h2 id="check-title" class="section__title"><span class="mask" data-i18n="check.title">Check your website</span></h2>
-        <p class="section__sub" data-i18n="check.sub">A free test by Google PageSpeed: how fast your site is on a phone, and how easy it is to use and to find.</p>
-      </div>
-
-      <div class="checker">
-        <!-- novalidate: main.js checks the address itself and explains any problem in words -->
-        <form id="check-form" class="checker__form" novalidate>
-          <label class="field__label" for="check-url" data-i18n="check.field">Your website address</label>
-          <div class="checker__row">
-            <input id="check-url" class="field__input" type="text" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false"
-                   data-i18n-placeholder="check.placeholder" placeholder="yourbusiness.com" aria-describedby="check-error check-note">
-            <button id="check-go" class="btn-fill checker__go" type="submit"><span class="btn-fill__label" data-i18n="check.go">Check my site</span></button>
-          </div>
-          <p id="check-error" class="field__error" hidden></p>
-          <p id="check-note" class="field__note" data-i18n="check.note">The address is sent to Google to run the test. Nothing is saved on this site.</p>
-        </form>
-
-        <!-- While Google works: an LED board, honest stages and a way out -->
-        <div id="check-panel" class="checker__panel" hidden>
-          <p class="led checker__led"><span class="led__digits"><span id="check-led" class="dots" data-i18n="check.led">CHECKING</span></span></p>
-          <ol class="checker__stages">
-            <li data-stage="1"><span class="stage__mark" aria-hidden="true"></span><span data-i18n="check.stage1">Loading the site</span></li>
-            <li data-stage="2"><span class="stage__mark" aria-hidden="true"></span><span data-i18n="check.stage2">Measuring speed</span></li>
-            <li data-stage="3"><span class="stage__mark" aria-hidden="true"></span><span data-i18n="check.stage3">Reading the results</span></li>
-          </ol>
-          <p class="checker__wait"><span data-i18n="check.wait">Google is testing the site. This can take up to a minute.</span> <span id="check-time" class="checker__time"></span></p>
-          <button id="check-cancel" class="under-link" type="button" data-i18n="check.cancel">Cancel</button>
-        </div>
-
-        <!-- Something went wrong: what happened, what to try -->
-        <div id="check-fail" class="checker__fail" hidden>
-          <p id="check-fail-text" class="checker__fail-text"></p>
-          <button id="check-retry" class="btn-fill" type="button"><span class="btn-fill__label" data-i18n="check.retry">Try again</span></button>
-        </div>
-
-        <!-- The results: one box per score, the load time, the biggest problems -->
-        <div id="check-results" class="checker__results" hidden>
-          <h3 id="check-results-title" class="checker__title" tabindex="-1"></h3>
-          <p class="checker__done" data-i18n="check.done">Done: here are the results</p>
-          <ul class="gauges">
-            <li class="gauge" data-cat="performance"><svg class="gauge__ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="gauge__track" cx="18" cy="18" r="15.9"/><circle class="gauge__fill" cx="18" cy="18" r="15.9" pathLength="100"/></svg><span class="gauge__num"></span><span class="gauge__name" data-i18n="check.perf">Performance</span></li>
-            <li class="gauge" data-cat="accessibility"><svg class="gauge__ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="gauge__track" cx="18" cy="18" r="15.9"/><circle class="gauge__fill" cx="18" cy="18" r="15.9" pathLength="100"/></svg><span class="gauge__num"></span><span class="gauge__name" data-i18n="check.a11y">Accessibility</span></li>
-            <li class="gauge" data-cat="seo"><svg class="gauge__ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="gauge__track" cx="18" cy="18" r="15.9"/><circle class="gauge__fill" cx="18" cy="18" r="15.9" pathLength="100"/></svg><span class="gauge__num"></span><span class="gauge__name" data-i18n="check.seo">SEO</span></li>
-            <li class="gauge" data-cat="best-practices"><svg class="gauge__ring" viewBox="0 0 36 36" aria-hidden="true"><circle class="gauge__track" cx="18" cy="18" r="15.9"/><circle class="gauge__fill" cx="18" cy="18" r="15.9" pathLength="100"/></svg><span class="gauge__num"></span><span class="gauge__name" data-i18n="check.best">Best practices</span></li>
-          </ul>
-          <p class="checker__legend" data-i18n="check.legend">90 to 100 good · 50 to 89 needs work · under 50 poor</p>
-          <p id="check-load" class="checker__load"></p>
-          <h4 class="checker__sub" data-i18n="check.topTitle">The biggest problems</h4>
-          <ul id="check-top" class="problems"></ul>
-          <details id="check-all-wrap" class="problems__all">
-            <summary class="under-link"></summary>
-            <ul id="check-all" class="problems problems--all"></ul>
-          </details>
-          <a id="check-email" class="btn-fill checker__email" href="mailto:erosdika007@gmail.com"><span class="btn-fill__label" data-i18n="check.email">Email me about this</span></a>
-        </div>
-        <!-- Status messages for screen readers (start, done, cancelled, error) -->
-        <span id="newtab-note" class="sr-only" data-i18n="a11y.newTab">(opens in a new tab)</span>
-      <p id="check-live" class="sr-only" aria-live="polite"></p>
-      </div>
-    </section>
-
-    <!-- ============ KIT DESIGN: a quick example of a site for your business ============
-         Everything is drawn with HTML and CSS. What you type is shown as plain text (textContent). -->
-    <section id="preview" class="section container" aria-labelledby="preview-title">
-      <div class="section__head">
-        <div class="section__mark">
-          <span class="section__num" aria-hidden="true"></span>
-          <p class="label scramble" data-i18n="pv.label">KIT DESIGN</p>
-        </div>
-        <h2 id="preview-title" class="section__title"><span class="mask" data-i18n="pv.title">See your website</span></h2>
-        <p class="section__sub" data-i18n="pv.sub">Type your business name, pick a type and a colour, and see a simple example.</p>
-      </div>
-
-      <div class="preview">
-        <form id="pv-form" class="preview__controls">
-          <div class="field">
-            <label class="field__label" for="pv-name" data-i18n="pv.name">Business name</label>
-            <input id="pv-name" class="field__input" type="text" maxlength="30" autocomplete="organization" aria-describedby="pv-count"
-                   data-i18n-placeholder="pv.placeholder" placeholder="Café Arbëria">
-            <p id="pv-count" class="field__note checker__time">0 / 30</p>
-          </div>
-          <fieldset class="field">
-            <legend class="field__label" data-i18n="pv.type">Type of business</legend>
-            <div class="choices">
-              <label class="choice"><input type="radio" name="pv-type" value="cafe" checked><span class="choice__box"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="pv.t.cafe">Café</span></span></label>
-              <label class="choice"><input type="radio" name="pv-type" value="restaurant"><span class="choice__box"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="pv.t.restaurant">Restaurant</span></span></label>
-              <label class="choice"><input type="radio" name="pv-type" value="shop"><span class="choice__box"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="pv.t.shop">Shop</span></span></label>
-              <label class="choice"><input type="radio" name="pv-type" value="gym"><span class="choice__box"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="pv.t.gym">Gym</span></span></label>
-              <label class="choice"><input type="radio" name="pv-type" value="salon"><span class="choice__box"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="pv.t.salon">Salon</span></span></label>
-            </div>
-          </fieldset>
-          <fieldset class="field">
-            <legend class="field__label" data-i18n="pv.colour">Main colour</legend>
-            <div class="choices choices--swatches">
-              <label class="swatch"><input type="radio" name="pv-colour" value="blue" checked data-i18n-aria="pv.c.blue" aria-label="Blue"><span class="swatch__box swatch--blue"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>
-              <label class="swatch"><input type="radio" name="pv-colour" value="green" data-i18n-aria="pv.c.green" aria-label="Green"><span class="swatch__box swatch--green"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>
-              <label class="swatch"><input type="radio" name="pv-colour" value="red" data-i18n-aria="pv.c.red" aria-label="Red"><span class="swatch__box swatch--red"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>
-              <label class="swatch"><input type="radio" name="pv-colour" value="teal" data-i18n-aria="pv.c.teal" aria-label="Teal"><span class="swatch__box swatch--teal"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>
-              <label class="swatch"><input type="radio" name="pv-colour" value="charcoal" data-i18n-aria="pv.c.charcoal" aria-label="Charcoal"><span class="swatch__box swatch--charcoal"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span></label>
-            </div>
-          </fieldset>
-          <fieldset class="field">
-            <legend class="field__label" data-i18n="pv.screen">Show it on</legend>
-            <div class="choices">
-              <label class="choice"><input type="radio" name="pv-screen" value="desktop" checked><span class="choice__box"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="pv.desktop">Computer</span></span></label>
-              <label class="choice"><input type="radio" name="pv-screen" value="phone"><span class="choice__box"><svg class="choice__check" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span data-i18n="pv.phone">Phone</span></span></label>
-            </div>
-          </fieldset>
-        </form>
-
-        <div class="preview__stage">
-          <!-- The browser window. aria-hidden: it repeats what the controls already say -->
-          <div id="pv-mock" class="mock mock--blue" aria-hidden="true">
-            <div class="mock__bar"><span class="mock__dots"><i></i><i></i><i></i></span><span class="mock__url">yourbusiness.com</span></div>
-            <div class="mock__page">
-              <div class="mock__nav"><span class="mock__logo"></span><span class="mock__menu"><i></i><i></i><i></i></span></div>
-              <div class="mock__hero">
-                <p class="mock__title"></p>
-                <p class="mock__line"></p>
-                <span class="mock__btn"></span>
-              </div>
-              <ul class="mock__blocks">
-                <li><svg class="mock__icon" viewBox="0 0 24 24"></svg><span></span></li>
-                <li><svg class="mock__icon" viewBox="0 0 24 24"></svg><span></span></li>
-                <li><svg class="mock__icon" viewBox="0 0 24 24"></svg><span></span></li>
-              </ul>
-            </div>
-          </div>
-          <p id="pv-hint" class="preview__hint" data-i18n="pv.hint">Type a name above to see it here.</p>
-          <p class="preview__note" data-i18n="pv.note">Example preview. Your real site would be designed just for you.</p>
-          <a id="pv-email" class="btn-fill" href="mailto:erosdika007@gmail.com"><span class="btn-fill__label" data-i18n="check.email">Email me about this</span></a>
-        </div>
-      </div>
     </section>
 
     <!-- ============ DRESSING ROOM ============
@@ -1008,7 +767,7 @@
           <p class="gh-card__title label" data-i18n="gh.title">On GitHub</p>
           <p class="gh-card__last" hidden></p>
           <ul class="gh-card__repos" data-i18n-aria="gh.reposAria" aria-label="My most recently updated projects" hidden></ul>
-          <a class="under-link gh-card__all" href="https://github.com/ErosDika12"><span data-i18n="gh.fallback">See my code on GitHub</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+          <a class="arrow-link gh-card__all" href="https://github.com/ErosDika12"><span data-i18n="gh.fallback">See my code on GitHub</span> <span aria-hidden="true">→</span></a>
         </div>
       </div>
 
@@ -1096,40 +855,6 @@
           <h2 id="fulltime-title" class="section__title"><span class="mask" data-i18n="ft.title">Contact</span></h2>
         </div>
 
-        <!-- How I work: four steps, built the same way. The line between them draws as you scroll (main.js). -->
-        <div class="steps-wrap" data-reveal>
-          <h3 class="label steps__label" data-i18n="steps.label">How I work</h3>
-          <div id="steps" class="steps__track">
-            <span class="steps__line" aria-hidden="true"></span>
-            <ol class="steps">
-          <li class="step">
-            <span class="step__num">01</span>
-            <svg class="step__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>
-            <h3 class="step__title" data-i18n="steps.talk">x</h3>
-            <p class="step__text" data-i18n="steps.talkText">x</p>
-          </li>
-          <li class="step">
-            <span class="step__num">02</span>
-            <svg class="step__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19l7-7 3 3-7 7-3-3zM18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5zM2 2l7.6 7.6"/><circle cx="11" cy="11" r="2"/></svg>
-            <h3 class="step__title" data-i18n="steps.design">x</h3>
-            <p class="step__text" data-i18n="steps.designText">x</p>
-          </li>
-          <li class="step">
-            <span class="step__num">03</span>
-            <svg class="step__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>
-            <h3 class="step__title" data-i18n="steps.build">x</h3>
-            <p class="step__text" data-i18n="steps.buildText">x</p>
-          </li>
-          <li class="step">
-            <span class="step__num">04</span>
-            <svg class="step__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 16.5c-1.5 1.3-2 5-2 5s3.7-.5 5-2c.7-.8.7-2.1-.1-2.9a2.2 2.2 0 0 0-2.9-.1zM12 15l-3-3a22 22 0 0 1 2-4A12.9 12.9 0 0 1 22 2c0 2.7-.8 7.5-6 11a22.4 22.4 0 0 1-4 2zM9 12H4s.6-3 2-4c1.6-1.1 5 0 5 0M12 15v5s3-.6 4-2c1.1-1.6 0-5 0-5"/></svg>
-            <h3 class="step__title" data-i18n="steps.launch">x</h3>
-            <p class="step__text" data-i18n="steps.launchText">x</p>
-          </li>
-            </ol>
-          </div>
-        </div>
-
         <p class="fulltime__text" data-reveal data-i18n="ft.text">Let's work together. Want a website, or just want to say hi? I'm at</p>
         <div class="email-row" data-reveal>
             <a class="text-link email-link" href="mailto:erosdika007@gmail.com">erosdika007@gmail.com</a>
@@ -1148,10 +873,11 @@
         <div class="fulltime__links" data-reveal>
           <a class="btn-fill" href="mailto:erosdika007@gmail.com">
             <span class="btn-fill__label" data-i18n="ft.emailMe">Email me</span>
+            <span class="btn-fill__arrows" aria-hidden="true"><span>→→→</span></span>
           </a>
           <a class="btn-fill" href="assets/Eros-Dika-CV.pdf" download="Eros-Dika-CV.pdf" data-i18n="cv.download">Download CV</a>
-          <a class="under-link" href="https://github.com/ErosDika12"><span>GitHub</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
-          <a class="under-link" href="https://www.linkedin.com/in/eros-dika/"><span>LinkedIn</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+          <a class="arrow-link" href="https://github.com/ErosDika12">GitHub <span aria-hidden="true">→</span></a>
+          <a class="arrow-link" href="https://www.linkedin.com/in/eros-dika/">LinkedIn <span aria-hidden="true">→</span></a>
         </div>
 
         <!-- Save my contact (a small vCard file), the time in Prishtina, and a QR code to this site -->
@@ -1255,12 +981,15 @@ _|________________________|_
     </section>
   </main>
 
+  <!-- Read by screen readers after the name of every link to Eros's own websites (they open in a new tab) -->
+  <span id="newtab-note" class="sr-only" data-i18n="a11y.newTab">(opens in a new tab)</span>
+
   <footer class="footer">
     <div class="footer__row container">
       <p data-i18n="footer.designed">Designed and built by Eros Dika, 2026.</p>
       <div class="footer__actions">
-        <a class="under-link footer__btn" href="assets/Eros-Dika-CV.pdf" download="Eros-Dika-CV.pdf"><span data-i18n="cv.download">Download CV</span></a>
-        <button id="share" class="under-link footer__btn" type="button"><span data-i18n="footer.share">Share</span></button>
+        <a class="arrow-link footer__btn" href="assets/Eros-Dika-CV.pdf" download="Eros-Dika-CV.pdf"><span data-i18n="footer.cv">CV</span> <span aria-hidden="true">↓</span></a>
+        <button id="share" class="arrow-link footer__btn" type="button"><span data-i18n="footer.share">Share</span> <span aria-hidden="true">→</span></button>
         <button id="open-shortcuts" class="icon-btn" type="button" data-i18n-aria="footer.shortcuts" aria-label="Keyboard shortcuts">
           <svg class="icon-btn__svg" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 9h.01M10 9h.01M14 9h.01M18 9h.01M8 13h.01M12 13h.01M16 13h.01M7 16.5h10"/></svg>
         </button>
@@ -1337,7 +1066,7 @@ _|________________________|_
       <img class="lightbox__img" src="" alt="" width="1440" height="960">
       <figcaption class="lightbox__caption">
         <span id="lightbox-name" class="lightbox__name"></span>
-        <a class="lightbox__link ext-link" href="#match" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span class="roll" data-i18n="ev.visit" data-text="Visit site">Visit site</span><svg class="ext-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg></a>
+        <a class="roll lightbox__link" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note" data-i18n="ev.visit" data-text="Visit site →">Visit site →</a>
       </figcaption>
     </figure>
     <button class="lightbox__close" type="button" data-i18n-aria="lb.close" aria-label="Close" autofocus>
