@@ -111,6 +111,9 @@ function refreshCodeTexts() {
   measureLedStrips();
   updateLocalTime();
   renderGitHub();
+  refreshCheckTexts();
+  updatePreview();
+  markClampedTitles();
 }
 
 const langToggle = document.getElementById('lang-toggle');
@@ -1091,9 +1094,9 @@ function ditherImage(img) {
   out.width = W;
   out.height = H;
   const ctx = out.getContext('2d');
-  ctx.fillStyle = cssColor('--surface');   // dots that are off
+  ctx.fillStyle = cssColor('--dither-off');   // dots that are off
   ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = cssColor('--accent');    // dots that are lit
+  ctx.fillStyle = cssColor('--dither-on');    // dots that are lit
   for (let y = 0; y < rows; y += 1) {
     for (let x = 0; x < cols; x += 1) {
       const i = (y * cols + x) * 4;
@@ -1181,8 +1184,12 @@ function openLightbox(button) {
 
   // Brand names are the same in both languages; "School website" is translated
   lbName.textContent = button.dataset.nameKey ? t(button.dataset.nameKey) : button.dataset.name;
-  lbLink.href = button.dataset.url;
-  lbLink.setAttribute('aria-label', t(button.dataset.visitAria));
+  // A project with no data-url (site not finished yet) shows no "Visit site" link in the pop-up
+  lbLink.hidden = !button.dataset.url;
+  if (button.dataset.url) {
+    lbLink.href = button.dataset.url;
+    lbLink.setAttribute('aria-label', t(button.dataset.visitAria));
+  }
 
   document.documentElement.classList.add('is-locked');   // the page behind can't scroll
   lightbox.showModal();                                  // focus moves in, the rest of the page is blocked
@@ -1215,7 +1222,7 @@ function closeLightbox() {
 // Focus trap: Tab and Shift+Tab go round the link and the close button, never out of the pop-up
 lightbox.addEventListener('keydown', (event) => {
   if (event.key !== 'Tab') return;
-  const stops = [lbLink, lbClose];
+  const stops = [lbLink, lbClose].filter((el) => !el.hidden);
   const index = stops.indexOf(document.activeElement);
   const next = event.shiftKey ? index - 1 : index + 1;
   event.preventDefault();
@@ -2160,7 +2167,8 @@ document.querySelectorAll('.cmdk-btn__keys, .cmdk-keys').forEach((el) => {
 
 // Line icons (24x24, drawn with the same stroke as the nav icons)
 const CMD_ICONS = {
-  go: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  go: '<path d="M4 9h16M4 15h16M10 3 8 21M16 3l-2 18"/>',   // a # sign: "go to a section"
+  gauge: '<path d="m12 14 4-4M3.34 19a10 10 0 1 1 17.32 0"/>',
   visit: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
   copy: '<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
@@ -2175,6 +2183,11 @@ const CMD_ICONS = {
 };
 
 // Scrolls to a section and moves keyboard focus to its heading
+// Sites Eros built open in a new tab, like their "Visit site" links (noopener: the new tab can't control this one)
+function openProjectSite(url) {
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
 function goToSection(id) {
   const section = document.getElementById(id);
   const heading = section.querySelector('h2');
@@ -2191,11 +2204,11 @@ const COMMANDS = [
   { label: 'cmd.certificates', icon: 'go', moves: true, run: () => goToSection('road') },
   { label: 'cmd.skills', icon: 'go', moves: true, run: () => goToSection('lineup') },
   { label: 'cmd.services', icon: 'go', moves: true, run: () => goToSection('services') },
+  { label: 'cmd.check', icon: 'gauge', moves: true, run: () => { goToSection('check'); checkInput.focus({ preventScroll: true }); } },
   { label: 'cmd.about', icon: 'go', moves: true, run: () => goToSection('dressing') },
   { label: 'cmd.contact', icon: 'go', moves: true, run: () => goToSection('fulltime') },
-  { label: 'cmd.visitSs', icon: 'visit', run: () => { window.location.href = 'https://seven-summits-lounge.vercel.app/'; } },
-  { label: 'cmd.visitSchool', icon: 'visit', run: () => { window.location.href = 'https://mitrushkuteli.com/'; } },
-  { label: 'cmd.visitTaverna', icon: 'visit', run: () => { window.location.href = 'https://taverna-menata-production.up.railway.app/'; } },
+  { label: 'cmd.visitSchool', icon: 'visit', run: () => openProjectSite('https://mitrushkuteli.com/') },
+  { label: 'cmd.visitTaverna', icon: 'visit', run: () => openProjectSite('https://taverna-menata-production.up.railway.app/') },
   { label: 'cmd.copyEmail', icon: 'copy', kbd: 'E', run: () => copyEmail() },
   { label: 'cmd.cv', icon: 'download', kbd: 'D', run: () => SHORTCUTS.d() },
   { label: 'cmd.vcard', icon: 'contact', run: () => document.getElementById('save-contact').click() },
@@ -2515,6 +2528,423 @@ function setUpOffline() {
 }
 
 
+/* ---------- 31. Website checker (Google PageSpeed Insights) ----------
+   Nothing is sent until the button is pressed. PSI_KEY can stay empty: Google allows a few
+   tests a day without a key. With a free key the limit is much higher (how: docs/decisions.md). */
+const PSI_KEY = '';
+const PSI_URL = 'https://www.googleapis.com/pagespeedonline/v5/runPagespeed';
+const PSI_TIMEOUT = 90000;   // 90 s; Google usually answers well before this
+// Google's audit names, grouped into plain-language problems (texts in texts.js: prob.*).
+// An audit that isn't listed here still shows, with Google's own (English) title.
+const PROBLEM_GROUPS = {
+  images: ['uses-optimized-images', 'modern-image-formats', 'uses-responsive-images', 'offscreen-images', 'image-delivery-insight', 'efficient-animated-content'],
+  blocking: ['render-blocking-resources', 'render-blocking-insight'],
+  code: ['unused-javascript', 'unused-css-rules', 'unminified-javascript', 'unminified-css', 'legacy-javascript', 'legacy-javascript-insight', 'duplicated-javascript', 'duplicated-javascript-insight'],
+  server: ['server-response-time', 'document-latency-insight', 'redirects', 'uses-text-compression'],
+  cache: ['uses-long-cache-ttl', 'cache-insight'],
+  fonts: ['font-display', 'font-display-insight'],
+  shift: ['layout-shifts', 'cls-culprits-insight', 'unsized-images', 'layout-shift-elements'],
+  third: ['third-party-summary', 'third-parties-insight'],
+  main: ['largest-contentful-paint-element', 'lcp-discovery-insight', 'lcp-phase-insight', 'prioritize-lcp-image'],
+  heavy: ['mainthread-work-breakdown', 'bootup-time', 'long-tasks', 'dom-size', 'dom-size-insight'],
+  contrast: ['color-contrast'],
+  alt: ['image-alt'],
+  names: ['button-name', 'link-name', 'label', 'input-button-name', 'select-name'],
+  meta: ['meta-description'],
+  title: ['document-title'],
+  crawl: ['is-crawlable', 'robots-txt', 'crawlable-anchors'],
+  linkText: ['link-text'],
+  viewport: ['viewport'],
+  lang: ['html-has-lang', 'html-lang-valid'],
+  headings: ['heading-order'],
+  tap: ['target-size'],
+  errors: ['errors-in-console'],
+  https: ['is-on-https', 'redirects-http'],
+  chain: ['network-dependency-tree-insight', 'uses-rel-preconnect', 'critical-request-chains'],
+  structure: ['aria-allowed-role', 'list', 'listitem', 'label-content-name-mismatch', 'aria-allowed-attr', 'aria-required-children', 'aria-required-parent', 'definition-list', 'dlitem'],
+  devfiles: ['valid-source-maps']
+};
+// Speed numbers that Google lists as audits; they're results, not problems to fix
+const NOT_PROBLEMS = ['interactive', 'max-potential-fid', 'first-meaningful-paint'];
+const problemGroupOf = {};   // audit name -> group, built once from the list above
+Object.entries(PROBLEM_GROUPS).forEach(([group, ids]) => ids.forEach((id) => { problemGroupOf[id] = group; }));
+
+const checkForm = document.getElementById('check-form');
+const checkInput = document.getElementById('check-url');
+const checkGo = document.getElementById('check-go');
+const checkGoLabel = checkGo.querySelector('.btn-fill__label');
+const checkError = document.getElementById('check-error');
+const checkPanel = document.getElementById('check-panel');
+const checkStages = [...checkPanel.querySelectorAll('[data-stage]')];
+const checkTime = document.getElementById('check-time');
+const checkFail = document.getElementById('check-fail');
+const checkFailText = document.getElementById('check-fail-text');
+const checkResults = document.getElementById('check-results');
+const checkTitle = document.getElementById('check-results-title');
+const checkLive = document.getElementById('check-live');
+let checkRun = null;        // the test that is running: { controller, ticker }
+let checkUrl = '';          // the last address tested (for "Try again")
+let checkData = null;       // the last results (drawn again when the language changes)
+let checkFailKey = '';      // the last error text key (same reason)
+
+// What was typed -> a full address, or null if it can't be one.
+// "yourbusiness.com", " https://yourbusiness.com/menu " and "www.x.al" all work.
+function cleanUrl(raw) {
+  let text = raw.trim();
+  if (!text || /\s/.test(text)) return null;
+  if (!/^https?:\/\//i.test(text)) text = 'https://' + text;
+  let url;
+  try { url = new URL(text); } catch { return null; }
+  // A public address has a dot and an ending like .com or .al ("localhost" or "hello" can't be tested by Google)
+  if (!/^([a-z0-9-]+\.)+([a-z]{2,}|xn--[a-z0-9-]+)$/i.test(url.hostname)) return null;
+  return url.href;
+}
+
+function showFieldError(show) {
+  checkError.hidden = !show;
+  checkError.textContent = show ? t('check.invalid') : '';
+  if (show) checkInput.setAttribute('aria-invalid', 'true');
+  else checkInput.removeAttribute('aria-invalid');
+}
+
+// Stage states, in order: 'pending', 'active' or 'done'
+function setStages(states) {
+  checkStages.forEach((li, i) => { li.dataset.state = states[i]; });
+}
+
+function setChecking(on) {
+  checkGo.setAttribute('aria-busy', on ? 'true' : 'false');
+  checkGoLabel.textContent = t(on ? 'check.going' : 'check.go');
+  checkPanel.hidden = !on;
+  if (!on && checkRun) {
+    clearInterval(checkRun.ticker);
+    checkRun = null;
+  }
+}
+
+function showCheckFail(key) {
+  checkFailKey = key;
+  setChecking(false);
+  checkFailText.textContent = t(key);
+  checkFail.hidden = false;
+  checkLive.textContent = t(key);
+  document.getElementById('check-retry').focus();   // the next thing to do
+}
+
+async function startCheck(url) {
+  if (checkRun) return;   // one test at a time; the panel already says one is running
+  checkUrl = url;
+  checkResults.hidden = true;
+  checkFail.hidden = true;
+  if (!navigator.onLine) { showCheckFail('check.err.offline'); return; }
+
+  // Everything below changes on screen at once, well within 400ms of the click
+  const site = new URL(url).hostname;
+  const controller = new AbortController();
+  const started = Date.now();
+  checkRun = {
+    controller,
+    ticker: setInterval(() => {
+      checkTime.textContent = t('check.time').replace('{n}', Math.round((Date.now() - started) / 1000));
+    }, 1000)
+  };
+  checkTime.textContent = '';
+  // Google loads the site and measures it in one go, so stages 1 and 2 are honestly "working" together
+  setStages(['active', 'active', 'pending']);
+  setChecking(true);
+  checkLive.textContent = t('check.start').replace('{site}', site);
+  const timeout = setTimeout(() => controller.abort('timeout'), PSI_TIMEOUT);
+
+  const params = new URLSearchParams({ url, strategy: 'mobile' });
+  ['performance', 'accessibility', 'seo', 'best-practices'].forEach((cat) => params.append('category', cat));
+  if (PSI_KEY) params.set('key', PSI_KEY);
+
+  try {
+    const response = await fetch(`${PSI_URL}?${params}`, { signal: controller.signal });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || data.lighthouseResult?.runtimeError?.code) {
+      const message = `${data.error?.message || ''} ${data.lighthouseResult?.runtimeError?.code || ''}`;
+      if (response.status === 429 || /quota|rate/i.test(message)) showCheckFail('check.err.limit');
+      else if (/DOCUMENT_REQUEST|DNS|NO_FCP|INVALID_URL|unreachable/i.test(message)) showCheckFail('check.err.notFound');
+      else showCheckFail('check.err.other');
+      return;
+    }
+    setStages(['done', 'done', 'active']);
+    checkData = data;
+    renderCheckResults();
+    setStages(['done', 'done', 'done']);
+    setChecking(false);
+    showCheckResults();
+  } catch (error) {
+    if (controller.signal.reason === 'cancel') return;          // cancelCheck() already tidied up
+    if (controller.signal.reason === 'timeout') showCheckFail('check.err.timeout');
+    else showCheckFail(navigator.onLine ? 'check.err.other' : 'check.err.offline');
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+function cancelCheck() {
+  if (!checkRun) return;
+  checkRun.controller.abort('cancel');
+  setChecking(false);
+  checkLive.textContent = t('check.cancelled');
+  checkInput.focus();
+}
+
+// Removes Google's Markdown: [Learn more](https://...) and `code`
+function plainText(text = '') {
+  return text.replace(/\[([^\]]+)\]\([^)]+\)/g, '$1').replace(/`/g, '').replace(/\s*Learn more[^.]*\.?/i, '').trim();
+}
+
+// One problem as an element that opens in place: <details><summary>title</summary><p>why</p></details>
+function problemItem(problem) {
+  const li = document.createElement('li');
+  const details = document.createElement('details');
+  const summary = document.createElement('summary');
+  const why = document.createElement('p');
+  summary.textContent = problem.title;
+  why.textContent = problem.text;
+  details.append(summary, why);
+  li.append(details);
+  return li;
+}
+
+// Draws the results from checkData (also called again when the language changes)
+function renderCheckResults() {
+  if (!checkData) return;
+  const lh = checkData.lighthouseResult;
+  const site = new URL(lh.finalDisplayedUrl || lh.finalUrl || checkUrl).hostname;
+  checkTitle.textContent = t('check.resultsFor').replace('{site}', site);
+
+  checkResults.querySelectorAll('.gauge').forEach((gauge) => {
+    const raw = lh.categories[gauge.dataset.cat]?.score;
+    const score = raw == null ? null : Math.round(raw * 100);
+    gauge.classList.remove('gauge--good', 'gauge--warn', 'gauge--bad');
+    if (score !== null) gauge.classList.add(score >= 90 ? 'gauge--good' : score >= 50 ? 'gauge--warn' : 'gauge--bad');
+    gauge.querySelector('.gauge__num').textContent = score === null ? '?' : score;
+    gauge.dataset.score = score ?? 0;
+  });
+
+  // "Loads on a phone in X s": when the biggest thing on the screen has appeared (Largest Contentful Paint)
+  const lcp = lh.audits['largest-contentful-paint']?.numericValue;
+  const seconds = new Intl.NumberFormat(lang === 'sq' ? 'sq' : 'en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+  document.getElementById('check-load').textContent = lcp ? t('check.load').replace('{s}', seconds.format(lcp / 1000)) : '';
+
+  // Problems: audits from the 4 categories that scored under 90, worst first, one per group
+  const weights = {};
+  Object.values(lh.categories).forEach((cat) => cat.auditRefs.forEach((ref) => {
+    if (ref.group === 'metrics' || NOT_PROBLEMS.includes(ref.id)) return;   // speed numbers aren't problems
+    weights[ref.id] = Math.max(weights[ref.id] || 0, ref.weight || 0);
+  }));
+  const seen = new Set();
+  const problems = Object.keys(weights)
+    .map((id) => lh.audits[id])
+    .filter((audit) => audit && audit.score !== null && audit.score < 0.9
+      && ['binary', 'numeric', 'metricSavings'].includes(audit.scoreDisplayMode))
+    .sort((a, b) => a.score - b.score || weights[b.id] - weights[a.id])
+    .map((audit) => {
+      const group = problemGroupOf[audit.id];
+      return group
+        ? { key: group, title: t('prob.' + group), text: t('prob.' + group + 'Text') }
+        : { key: audit.id, title: plainText(audit.title), text: plainText(audit.description) };
+    })
+    .filter((problem) => !seen.has(problem.key) && seen.add(problem.key));
+
+  const top = document.getElementById('check-top');
+  if (problems.length) top.replaceChildren(...problems.slice(0, 3).map(problemItem));
+  else {
+    const li = document.createElement('li');
+    li.className = 'checker__none';
+    li.textContent = t('check.none');
+    top.replaceChildren(li);
+  }
+  const allWrap = document.getElementById('check-all-wrap');
+  allWrap.hidden = problems.length <= 3;
+  allWrap.querySelector('summary').textContent = t('check.all').replace('{n}', problems.length);
+  document.getElementById('check-all').replaceChildren(...problems.map(problemItem));
+
+  document.getElementById('check-email').href =
+    `mailto:${EMAIL}?subject=${encodeURIComponent(t('check.mailSubject').replace('{site}', site))}`;
+}
+
+// Shows the results: gauges fill up, focus moves to the heading, a short pulse and a message
+function showCheckResults() {
+  const gauges = [...checkResults.querySelectorAll('.gauge')];
+  gauges.forEach((gauge) => gauge.style.setProperty('--score', 0));
+  checkResults.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    gauges.forEach((gauge) => gauge.style.setProperty('--score', gauge.dataset.score));
+  }));
+  checkTitle.focus({ preventScroll: true });
+  checkResults.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  checkResults.classList.remove('is-new');
+  void checkResults.offsetWidth;            // restart the pulse animation
+  checkResults.classList.add('is-new');
+  checkLive.textContent = t('check.done');
+}
+
+checkForm.addEventListener('submit', (event) => {
+  event.preventDefault();
+  const url = cleanUrl(checkInput.value);
+  if (!url) {
+    showFieldError(true);
+    checkInput.focus();
+    return;
+  }
+  showFieldError(false);
+  startCheck(url);
+});
+checkInput.addEventListener('input', () => { if (!checkError.hidden) showFieldError(false); });
+document.getElementById('check-cancel').addEventListener('click', cancelCheck);
+document.getElementById('check-retry').addEventListener('click', () => {
+  startCheck(checkUrl);
+  if (checkRun) document.getElementById('check-cancel').focus();   // the Try again button just disappeared
+});
+// Esc anywhere in the checker stops a running test
+document.getElementById('check').addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && checkRun) { event.preventDefault(); cancelCheck(); }
+});
+
+// Texts drawn by code, in the new language
+function refreshCheckTexts() {
+  if (checkRun) checkGoLabel.textContent = t('check.going');
+  if (!checkError.hidden) checkError.textContent = t('check.invalid');
+  if (!checkFail.hidden) checkFailText.textContent = t(checkFailKey);
+  if (!checkResults.hidden) renderCheckResults();
+}
+
+
+/* ---------- 32. "See your website" preview ----------
+   A small browser window that changes as you type and pick. The name is only ever
+   put in the page with textContent, so typing <b>test</b> shows exactly that text. */
+const PV_ICONS = {
+  coffee: '<path d="M10 2v2M14 2v2M6 2v2M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/>',
+  cake: '<path d="M20 21v-8a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8M4 16s.5-1 2-1 2.5 2 4 2 2.5-2 4-2 2.5 2 4 2 2-1 2-1M2 21h20M7 8v3M12 8v3M17 8v3M7 4h.01M12 4h.01M17 4h.01"/>',
+  clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  utensils: '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3zm0 0v7"/>',
+  calendar: '<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  pin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+  tag: '<path d="M12.6 2.6A2 2 0 0 0 11.2 2H4a2 2 0 0 0-2 2v7.2a2 2 0 0 0 .6 1.4l8.7 8.7a2.4 2.4 0 0 0 3.4 0l6.6-6.6a2.4 2.4 0 0 0 0-3.4z"/><circle cx="7.5" cy="7.5" r=".5"/>',
+  truck: '<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2M15 18H9M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.62l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+  phone: '<path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/>',
+  dumbbell: '<path d="M14.4 14.4 9.6 9.6M18.66 21.51a2 2 0 1 1-2.83-2.83l-1.77 1.77a2 2 0 1 1-2.83-2.83l6.37-6.37a2 2 0 1 1 2.83 2.83l-1.77 1.77a2 2 0 1 1 2.83 2.83zM21.5 21.5l-1.4-1.4M3.9 3.9 2.5 2.5M6.4 12.77a2 2 0 1 1-2.83-2.83l1.77-1.77a2 2 0 1 1-2.83-2.83l2.83-2.83a2 2 0 1 1 2.83 2.83l1.77-1.77a2 2 0 1 1 2.83 2.83z"/>',
+  users: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  scissors: '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>'
+};
+// The 3 icons for each type, matching the 3 block names in texts.js (pv.<type>.blocks)
+const PV_TYPE_ICONS = {
+  cafe: ['coffee', 'cake', 'clock'],
+  restaurant: ['utensils', 'calendar', 'pin'],
+  shop: ['tag', 'truck', 'phone'],
+  gym: ['dumbbell', 'users', 'clock'],
+  salon: ['scissors', 'calendar', 'clock']
+};
+const pvForm = document.getElementById('pv-form');
+const pvName = document.getElementById('pv-name');
+const pvMock = document.getElementById('pv-mock');
+
+function updatePreview(fade = false) {
+  const name = pvName.value.trim();
+  const type = pvForm.elements['pv-type'].value;
+  const colour = pvForm.elements['pv-colour'].value;
+  const screen = pvForm.elements['pv-screen'].value;
+  const shown = name || t('pv.default');
+
+  pvMock.className = `mock mock--${colour}${screen === 'phone' ? ' mock--phone' : ''}${name ? '' : ' is-empty'}`;
+  pvMock.querySelector('.mock__logo').textContent = shown;
+  pvMock.querySelector('.mock__title').textContent = shown;
+  pvMock.querySelector('.mock__line').textContent = t(`pv.${type}.line`);
+  pvMock.querySelector('.mock__btn').textContent = t(`pv.${type}.btn`);
+  const blockNames = t(`pv.${type}.blocks`).split('|');
+  pvMock.querySelectorAll('.mock__blocks li').forEach((li, i) => {
+    li.querySelector('svg').innerHTML = PV_ICONS[PV_TYPE_ICONS[type][i]];   // our own icon code, never typed text
+    li.querySelector('span').textContent = blockNames[i];
+  });
+  document.getElementById('pv-hint').hidden = Boolean(name);
+  document.getElementById('pv-count').textContent = t('pv.count').replace('{n}', pvName.value.length);
+  document.getElementById('pv-email').href = `mailto:${EMAIL}?subject=${encodeURIComponent(
+    t('pv.mailSubject').replace('{name}', shown).replace('{type}', t('pv.t.' + type)))}`;
+
+  // A quick 200ms crossfade when a choice changes (typing updates instantly, without a fade)
+  if (fade && !reduceMotion) pvMock.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 200, easing: 'ease-out' });
+}
+
+pvName.addEventListener('input', () => updatePreview(false));
+pvForm.addEventListener('change', (event) => { if (event.target !== pvName) updatePreview(true); });
+pvForm.addEventListener('submit', (event) => event.preventDefault());   // Enter in the name box does nothing
+
+
+/* ---------- 33. How I work: the line draws as you scroll ----------
+   --p goes from 0 to 1 while the steps pass through the screen; each step lights up
+   when the line reaches it. With reduced motion everything is shown at once. */
+function setUpSteps() {
+  const track = document.getElementById('steps');
+  const steps = [...track.querySelectorAll('.step')];
+  if (reduceMotion) {
+    track.style.setProperty('--p', 1);
+    steps.forEach((step) => step.classList.add('is-lit'));
+    return;
+  }
+  let queued = false;
+  function update() {
+    queued = false;
+    const box = track.getBoundingClientRect();
+    const vh = window.innerHeight;
+    // 0 when the top of the steps reaches 85% down the screen, 1 a bit before their bottom leaves the middle
+    const p = Math.min(1, Math.max(0, (vh * 0.85 - box.top) / (box.height + vh * 0.25)));
+    track.style.setProperty('--p', p.toFixed(3));
+    steps.forEach((step, i) => step.classList.toggle('is-lit', p > 0 && p >= (i / (steps.length - 1)) * 0.98));
+  }
+  const onStepsScroll = () => { if (!queued) { queued = true; requestAnimationFrame(update); } };
+  // Only listen to scrolling while the steps are near the screen
+  new IntersectionObserver(([entry]) => {
+    if (entry.isIntersecting) { window.addEventListener('scroll', onStepsScroll, { passive: true }); update(); }
+    else window.removeEventListener('scroll', onStepsScroll);
+  }, { rootMargin: '200px 0px' }).observe(track);
+}
+
+
+/* ---------- 34. Titles cut at 2 lines keep their full text in a tooltip ---------- */
+function markClampedTitles() {
+  document.querySelectorAll('.event__title, .service__title, .step__title').forEach((title) => {
+    // Cut only if a real line is hidden (more than half a line), not just the tail of a "g"
+    if (title.scrollHeight - title.clientHeight > parseFloat(getComputedStyle(title).lineHeight) / 2) title.title = title.textContent.trim();
+    else title.removeAttribute('title');
+  });
+}
+let clampTimer;
+window.addEventListener('resize', () => { clearTimeout(clampTimer); clampTimer = setTimeout(markClampedTitles, 200); });
+
+
+/* ---------- 35. Services: "More details" opens a card in place ----------
+   Without JavaScript every card shows all its details. Here they start closed,
+   and only one card is open at a time (opening one closes the others). */
+const serviceToggles = [...document.querySelectorAll('.service__toggle')];
+
+function setServiceOpen(button, open) {
+  const details = document.getElementById(button.getAttribute('aria-controls'));
+  const label = button.querySelector('.service__toggle-text');
+  button.setAttribute('aria-expanded', String(open));
+  button.closest('.service').classList.toggle('is-open', open);
+  details.inert = !open;                         // closed details can't be reached with Tab
+  label.dataset.i18n = open ? 'svc.less' : 'svc.more';   // applyLanguage keeps the right words
+  label.textContent = t(label.dataset.i18n);
+}
+
+function setUpServices() {
+  if (!serviceToggles.length) return;
+  serviceToggles.forEach((button) => setServiceOpen(button, false));
+  document.querySelector('.services').classList.add('services--ready');
+  serviceToggles.forEach((button) => {
+    button.addEventListener('click', () => {
+      const open = button.getAttribute('aria-expanded') !== 'true';
+      serviceToggles.forEach((other) => { if (other !== button) setServiceOpen(other, false); });
+      setServiceOpen(button, open);
+    });
+  });
+}
+
 /* ---------- Start up ---------- */
 applyLanguage();
 setShortcuts(shortcutsOn);
@@ -2533,6 +2963,10 @@ setInterval(updateMatchTime, 1000);
 startLocalTime();
 setUpGitHubCard();
 setUpHireBar();
+updatePreview();
+setUpSteps();
+setUpServices();
+markClampedTitles();
 setUpOffline();
 requestAnimationFrame(onScroll);   // next frame: the browser lays out the page first, so this read is free
 
@@ -2610,9 +3044,21 @@ function setUpScrollEffects() {
 
   // Timeline cards slide in from alternating sides (left, right, left) with a small tilt
   // that settles to 0. clearProps hands the cards back to CSS afterwards (dimming, hover).
+  // The start offset is at most the free space beside the card, minus what the tilt adds
+  // (a corner moves out by half the card's height × sin 3°, about 2.6% of the height, plus 8px margin):
+  // a card waiting off to the side must never stick out of the page (that made it wider than the screen).
   gsap.utils.toArray('.event').forEach((el, i) => {
+    const fromRight = i % 2 === 1;
     gsap.from(el, {
-      opacity: 0, x: i % 2 ? 80 : -80, rotation: i % 2 ? 3 : -3, duration: 0.7, ease: 'power3.out',
+      opacity: 0,
+      x: () => {
+        const box = el.getBoundingClientRect();
+        const room = fromRight ? document.documentElement.clientWidth - box.right : box.left;
+        const tilt = box.height * 0.027 + 8;
+        const shift = Math.max(0, Math.min(80, room - tilt));
+        return fromRight ? shift : -shift;
+      },
+      rotation: fromRight ? 3 : -3, duration: 0.6, ease: 'power3.out',
       clearProps: 'opacity,transform', scrollTrigger: once(el)
     });
   });
