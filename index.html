@@ -728,22 +728,52 @@
         </div>
         <h2 id="services-title" class="section__title"><span class="mask" data-i18n="services.title">What I can build for you</span></h2>
       </div>
+      <!-- Six cards, all built the same way: icon, title, one sentence, "What you get", proof at the bottom -->
       <ul class="services">
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M3 8h18M8 21h8M12 17v4"/></svg>
-            <h3 class="service__title" data-i18n="services.new.title"></h3>
-            <p class="service__text" data-i18n="services.new.text"></p>
-            <a class="roll event__link" href="#ev-ss" data-i18n="services.new.proof" data-text="See Seven Summits Lounge">See Seven Summits Lounge</a>
+            <h3 class="service__title" data-i18n="services.web.title"></h3>
+            <p class="service__text" data-i18n="services.web.text"></p>
+            <ul class="service__list" data-i18n-list="services.web.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <p class="service__proof"><a class="service__link" href="https://taverna-menata-production.up.railway.app/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span class="roll" data-i18n="services.seeTaverna" data-text="See Taverna Menata">See Taverna Menata</span></a><a class="service__link" href="https://mitrushkuteli.com/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span class="roll" data-i18n="services.seeSchool" data-text="See the school site">See the school site</span></a></p>
+          </li>
+          <li class="service">
+            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 8h20M6 4v4M10 4v4"/></svg>
+            <h3 class="service__title" data-i18n="services.apps.title"></h3>
+            <p class="service__text" data-i18n="services.apps.text"></p>
+            <ul class="service__list" data-i18n-list="services.apps.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <p class="service__proof service__proof--text" data-i18n="services.apps.proof">Currently building a hearings calendar app for a firm in Prishtina.</p>
+          </li>
+          <li class="service">
+            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+            <h3 class="service__title" data-i18n="services.admin.title"></h3>
+            <p class="service__text" data-i18n="services.admin.text"></p>
+            <ul class="service__list" data-i18n-list="services.admin.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <p class="service__proof"><a class="service__link" href="https://taverna-menata-production.up.railway.app/" target="_blank" rel="noopener noreferrer" aria-describedby="newtab-note"><span class="roll" data-i18n="services.seeTaverna" data-text="See Taverna Menata">See Taverna Menata</span></a> <span class="service__note" data-i18n="services.admin.proof">has its own admin panel</span></p>
           </li>
           <li class="service">
             <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.5-4.5L3 9M4 13a8 8 0 0 0 14.5 4.5L21 15M3 4v5h5M21 20v-5h-5"/></svg>
             <h3 class="service__title" data-i18n="services.redo.title"></h3>
             <p class="service__text" data-i18n="services.redo.text"></p>
+            <ul class="service__list" data-i18n-list="services.redo.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+          </li>
+          <li class="service">
+            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.94 15.5A2 2 0 0 0 8.5 14.06l-6.13-1.58a.5.5 0 0 1 0-.96L8.5 9.94A2 2 0 0 0 9.94 8.5l1.58-6.13a.5.5 0 0 1 .96 0l1.58 6.13a2 2 0 0 0 1.44 1.44l6.13 1.58a.5.5 0 0 1 0 .96l-6.13 1.58a2 2 0 0 0-1.44 1.44l-1.58 6.13a.5.5 0 0 1-.96 0zM20 3v4M22 5h-4"/></svg>
+            <h3 class="service__title" data-i18n="services.ai.title"></h3>
+            <p class="service__text" data-i18n="services.ai.text"></p>
+            <ul class="service__list" data-i18n-list="services.ai.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <p class="service__proof"><a class="service__link" href="#road"><span class="roll" data-i18n="services.ai.proof" data-text="Artificial Intelligence certificate">Artificial Intelligence certificate</span></a></p>
+          </li>
+          <li class="service">
+            <svg class="service__icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m4 17 6-6-6-6M12 19h8"/></svg>
+            <h3 class="service__title" data-i18n="services.python.title"></h3>
+            <p class="service__text" data-i18n="services.python.text"></p>
+            <ul class="service__list" data-i18n-list="services.python.get" data-i18n-aria="services.get" aria-label="What you get"></ul>
+            <p class="service__proof"><a class="service__link" href="#road"><span class="roll" data-i18n="services.python.proof" data-text="Python Start and Python Pro certificates">Python Start and Python Pro certificates</span></a></p>
           </li>
       </ul>
       <a class="btn-fill services__talk" href="mailto:erosdika007@gmail.com">
         <span class="btn-fill__label" data-i18n="services.talk">Let's talk</span>
-        <span class="btn-fill__arrows" aria-hidden="true"><span>→→→</span></span>
       </a>
     </section>
 

@@ -1078,7 +1078,7 @@ html[lang="sq"] .event__facts div { grid-template-columns: 8rem minmax(0, 1fr); 
   gap: var(--gap);
   list-style: none;
 }
-.service { padding: var(--s-5); display: flex; flex-direction: column; align-items: flex-start; }
+.service { padding: var(--s-5); display: flex; flex-direction: column; align-items: flex-start; }   /* grid rows stretch, so cards in a row are the same height */
 .service__icon {
   width: 32px;
   height: 32px;
@@ -1088,9 +1088,73 @@ html[lang="sq"] .event__facts div { grid-template-columns: 8rem minmax(0, 1fr); 
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.service__title { margin-top: var(--s-4); font-size: 1.375rem; font-weight: 650; letter-spacing: -.015em; }
-.service__text { margin-top: var(--s-2); color: var(--muted); }
+.service__title {
+  margin-top: var(--s-4);
+  font-size: 1.375rem;
+  font-weight: 650;
+  letter-spacing: -.015em;
+  display: -webkit-box;               /* never more than 2 lines (C092) */
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.service__text { margin-top: var(--s-2); color: var(--muted); max-width: 60ch; }   /* 8px under the title */
+
+/* "What you get": 3 short points with a small accent dot, 16px under the sentence */
+.service__list {
+  margin-top: var(--s-4);
+  padding: 0;
+  list-style: none;
+  font-size: .9375rem;
+  color: var(--muted);
+  max-width: 60ch;
+}
+.service__list li { position: relative; padding-left: var(--s-4); }
+.service__list li + li { margin-top: var(--s-1); }
+.service__list li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: .62em;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* Proof line: pinned to the bottom of the card, so the proofs line up across a row */
+.service__proof {
+  margin-top: auto;
+  padding-top: var(--s-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--s-4);
+}
+/* Proof links: a 44px tall tap area; the rolling text inside may wrap on narrow cards */
+.service__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-family: var(--mono);
+  font-size: .75rem;
+  letter-spacing: .08em;
+}
+.service__link .roll { --roll-color: var(--text); line-height: 1.6; }
+.service__link .roll::before,
+.service__link .roll::after { right: 0; white-space: normal; }
+.service__link:hover .roll::before,
+.service__link:hover .roll::after,
+.service__link:focus-visible .roll::before,
+.service__link:focus-visible .roll::after { transform: translateY(-100%); }
+.service__note { font-size: .875rem; color: var(--muted); }
+.service__proof--text { display: block; font-size: .875rem; color: var(--muted); max-width: 60ch; }
 .services__talk { margin-top: var(--s-6); }
+
+/* 3 columns on wide screens, 2 on tablets, 1 on phones */
+@media (max-width: 1024px) { .services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px)  { .services { grid-template-columns: minmax(0, 1fr); } }
 
 
 .event__link {
@@ -2546,7 +2610,6 @@ button:active,
   .pitch-foot { justify-content: flex-start; }
   .facts { grid-row: auto; padding-top: 0; }   /* phones: right after the text, before the pitch */
   .facts__list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .services { grid-template-columns: minmax(0, 1fr); }
 
   .section__title,
   .section__sub { grid-column: 1 / -1; }

@@ -9,7 +9,7 @@
    VERSION is set automatically by docs/tools/bump-sw.js (run before every commit).
    ========================================================= */
 
-const VERSION = 'matchday-20261223-1403-f8b2b14';
+const VERSION = 'matchday-20261223-1427-ef3c923';
 
 // Saved when the service worker is installed
 const FILES = [
